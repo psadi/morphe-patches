@@ -47,7 +47,9 @@ for every source; prereleases/experimental versions are disabled.
   build.yml            cron 2x/day + workflow_dispatch + config/patch pushes; preflight check
   app-build.yml        reusable per-app pipeline: patch -> sign -> scan -> release
   keepalive.yml        weekly empty commit so GitHub does not disable scheduled workflows
-  ci.yml               JSON/config/shell/Python checks, no secrets
+  ci.yml               Python tests + config validation (no secrets)
+  codeql.yml           CodeQL Python SAST (security-extended queries)
+  security.yml         pip-audit, actionlint, zizmor, gitleaks
 config/
   apps.json            app matrix + selected_patches (from Manager export)
   manager-export.json  latest Morphe Manager settings export (no token)
@@ -55,15 +57,40 @@ config/
   expected-signatures.json  pinned vendor certificate SHA-256s per package
   tools.json           pinned morphe-desktop jar/checksum + Android build-tools zip/checksum
 patches/<app>.json     options-file snapshots for review (CI regenerates per build)
-scripts/morphe.py      single Python CLI implementing the whole pipeline
+scripts/
+  morphe.py            thin Python CLI entrypoint (same subcommands as before)
+  morphe_ci/           internal package with focused modules (resolve, download, build, scan, release, ...)
+tests/                 pytest unit tests for pure logic (no network/SDK required)
+AGENTS.md              instructions/conventions for agents working on this repo
 obtainium-config.json  one-tap import config for ObtainX
+requirements.txt       runtime Python dependencies for the pipeline
+requirements-dev.txt   test dependencies (pytest)
 ```
 
-All automation logic lives in **one Python utility** (`scripts/morphe.py`); the GitHub
-Actions workflows are thin YAML wrappers around its subcommands. A separate custom GitHub
-Action is not needed for this personal repo — `workflow_dispatch` + the reusable
-`app-build.yml` already call the utility, and a composite action would only add another
-indirection layer without removing the per-job secret isolation.
+All automation logic lives in **one Python package** (`scripts/morphe_ci/`) behind one
+CLI (`python3 scripts/morphe.py ...`); the GitHub Actions workflows are thin YAML wrappers
+around its subcommands. A separate custom GitHub Action is not needed for this personal
+repo — `workflow_dispatch` + the reusable `app-build.yml` already call the utility, and a
+composite action would only add another indirection layer without removing the per-job
+secret isolation. See `AGENTS.md` for the full module map, runbooks and guardrails.
+
+## Tests and free security scanning
+
+CI runs on every push/PR:
+
+- **Unit tests:** `python3 -m pytest -q tests/` (version selection, VirusTotal policy,
+  APKMirror row/slug parsing, Manager export conversion, Obtainium config, release notes).
+- **Config validation:** `python3 scripts/morphe.py validate-config` (JSON schemas,
+  expected signatures, converter round-trip, generated Obtainium config freshness).
+- **CodeQL (SAST):** `.github/workflows/codeql.yml`, Python `security-extended` queries,
+  uploaded to GitHub code scanning (free for public repos).
+- **Dependency audit:** `pip-audit -r requirements.txt -r requirements-dev.txt`.
+- **Workflow lint/security:** `actionlint` + `zizmor` on `.github/workflows/`.
+- **Secret scanning:** GitHub secret scanning + push protection (enabled on this repo) plus
+  a gitleaks job (`gitleaks dir`, checksum-verified binary, no secrets uploaded).
+- **Dependabot:** weekly updates for `github-actions` and `pip`, with security updates
+  enabled.
+- **Built APK scanning (release gate):** ClamAV + VirusTotal policy gate described below.
 
 ## Setup (one-time, ~10 minutes)
 
