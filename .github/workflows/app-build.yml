@@ -209,19 +209,7 @@ jobs:
         with:
           name: signed-${{ inputs.app_name }}
           path: work/signed
-      - name: Compute week key for ClamAV DB cache
-        id: date
-        run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
-      - name: Restore ClamAV signature database
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .cache/clamav
-          key: clamav-db-${{ runner.os }}-${{ steps.date.outputs.week }}
-          restore-keys: |
-            clamav-db-${{ runner.os }}-
       - name: ClamAV scan gate
-        env:
-          CLAMAV_DB_DIR: .cache/clamav
         run: python3 scripts/morphe.py scan-clamav --dir work/signed --metadata work/signed/metadata.json --policy config/scan-policy.json --report work/scan/clamav.json
       - name: VirusTotal scan gate
         env:

@@ -233,8 +233,9 @@ VT mechanics: public API 500 req/day, 4 req/min; new uploads + analysis polling 
 consume daily quota; files ≥32MB use `/files/upload_url` (≤650MB); analysis polling
 default timeout 900s / interval 20s; allowlist matching runs before thresholds; report
 includes raw stats, effective counts, violations, allowlisted items, GUI URL.
-ClamAV scans with `--max-filesize=700M --max-scansize=1000M` because built APKs are ~90–300MB;
-DB cached weekly under `.cache/clamav`; `freshclam` updates each scan.
+ClamAV scans with `--max-filesize=700M --max-scansize=1000M` because built APKs are ~90–300MB.
+On GitHub Actions it updates Ubuntu's system ClamAV database via `sudo freshclam`
+(`/var/lib/clamav`, AppArmor-compatible); local runs use a private config under `.cache/clamav`.
 
 ### `config/expected-signatures.json`
 

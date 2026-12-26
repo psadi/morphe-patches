@@ -324,8 +324,9 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
 - **Scan false positives:** patched+re-signed APKs routinely trip `Riskware.Repack` /
   `PUA` / Google "Detected" engines. The allowlist is deliberate; inspect the scan report
   artifact if a build fails and adjust `config/scan-policy.json` only for trusted labels.
-- **ClamAV DB freshclam errors:** check the scan job log; DB is cached under
-  `.cache/clamav` with weekly cache keys; apt installs ClamAV on the runner each scan.
+- **ClamAV DB freshclam errors:** check the scan job log. On GitHub Actions ClamAV uses
+  Ubuntu's system config/database (`sudo freshclam`, `/var/lib/clamav`) because AppArmor
+  confines freshclam away from workspace paths; local runs use `.cache/clamav`.
 - **No selected patch in bundle:** `morphe.py build-options` fails the app with the list of
   missing patch names. Re-export your Manager selections after a patch source renames
   patches.

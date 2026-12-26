@@ -66,19 +66,36 @@ def scan_clamav_cmd(args) -> int:
         clamscan = shutil.which("clamscan")
         if not clamscan:
             raise CliError("clamscan not installed")
+        scan_db = db_dir
         if freshclam:
-            conf = _ensure_freshclam_conf(db_dir)
+            # On GitHub-hosted runners freshclam is confined by AppArmor to its system
+            # DatabaseDirectory (/var/lib/clamav), so use the Ubuntu default config via
+            # sudo there. Local runs use an isolated cache dir and private config file.
+            use_system_db = os.environ.get("GITHUB_ACTIONS") == "true" and bool(shutil.which("sudo"))
             log("  [clamav] updating ClamAV signature database")
-            fr = run([freshclam, f"--config-file={conf}", "--quiet"], check=False, timeout=900)
-            if fr.returncode != 0:
-                raise CliError(f"freshclam failed rc={fr.returncode}: {(fr.stderr or fr.stdout)[-800:]}")
+            if use_system_db:
+                scan_db = Path("/var/lib/clamav")
+                fr = run(["sudo", "-n", "freshclam", "--quiet"], check=False, timeout=900)
+                if fr.returncode != 0:
+                    raise CliError(
+                        "system freshclam failed rc=%d: %s"
+                        % (fr.returncode, ((fr.stdout or "") + (fr.stderr or ""))[-800:])
+                    )
+            else:
+                conf = _ensure_freshclam_conf(db_dir)
+                fr = run([freshclam, f"--config-file={conf}", "--no-warnings"], check=False, timeout=900)
+                if fr.returncode != 0:
+                    raise CliError(
+                        "freshclam failed rc=%d: %s"
+                        % (fr.returncode, ((fr.stdout or "") + (fr.stderr or ""))[-800:])
+                    )
         vr = run([clamscan, "--version"], check=False, timeout=60)
         version = ((vr.stdout or vr.stderr).strip().splitlines() or ["unknown"])[0]
         report["engine_version"] = version
-        log(f"  [clamav] scanning {apk.name}")
+        log(f"  [clamav] scanning {apk.name} (db={scan_db})")
         r = run(
             [
-                clamscan, f"--database={db_dir}", "--no-summary", "--infected",
+                clamscan, f"--database={scan_db}", "--no-summary", "--infected",
                 "--max-filesize=700M", "--max-scansize=1000M", str(apk),
             ],
             check=False,
