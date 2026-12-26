@@ -55,15 +55,6 @@ jobs:
           APP_NAME: ${{ inputs.app_name }}
           FORCE: ${{ inputs.force }}
         run: python3 scripts/morphe.py resolve --app "$APP_NAME" --force "$FORCE"
-      - name: Cache Playwright Chromium
-        if: steps.resolve.outputs.skip != 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-v1
-      - name: Install Playwright Chromium (Cloudflare fallback for APKMirror)
-        if: steps.resolve.outputs.skip != 'true'
-        run: playwright install --with-deps chromium
       - name: Restore verified stock APK cache
         if: steps.resolve.outputs.skip != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -76,7 +67,8 @@ jobs:
         env:
           APP_NAME: ${{ inputs.app_name }}
           TARGET_VERSION: ${{ steps.resolve.outputs.target_version }}
-        run: python3 scripts/morphe.py download --app "$APP_NAME" --version "$TARGET_VERSION"
+          TARGET_VERSION_CODE: ${{ steps.resolve.outputs.target_version_code }}
+        run: python3 scripts/morphe.py download --app "$APP_NAME" --version "$TARGET_VERSION" --version-code "$TARGET_VERSION_CODE"
       - name: Generate deterministic options file from Manager selections
         if: steps.resolve.outputs.skip != 'true'
         env:

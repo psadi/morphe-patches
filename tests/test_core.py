@@ -15,7 +15,7 @@ from morphe_ci.apkmirror import (
 from morphe_ci.common import ROOT, load_json, parse_bool
 from morphe_ci.config import _convert_apps, _gen_obtainium_config
 from morphe_ci.release import build_release_notes
-from morphe_ci.resolve import select_version_from_output
+from morphe_ci.resolve import select_version_from_output, select_version_target
 from morphe_ci.scan import _ensure_freshclam_conf, _evaluate_vt
 
 
@@ -42,6 +42,9 @@ def test_select_version_picks_newest_piko_not_highest_patch_count():
 def test_select_version_normalizes_discord_stable_suffix():
     out = "\t359.24 - Stable [versionCodes: ARM64_V8A=359024, ARMEABI_V7A=359024] (126 patches)\n"
     assert select_version_from_output(out) == "359.24"
+    version, codes = select_version_target(out)
+    assert version == "359.24"
+    assert codes["ARM64_V8A"] == 359024
 
 
 def test_select_version_keeps_gboard_arch_suffix_and_sorts_versions():

@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from .apkmirror import _download_from_apkmirror
+from .apkmirror import _download_from_apkpure, _download_from_apkmirror
 from .common import (
     CONFIG_DIR, ROOT, SUFFIX_RE, CliError, get_app, github_output, load_json, log, rel,
     sha256_file,
@@ -111,15 +111,25 @@ def download_cmd(args) -> int:
             out.unlink(missing_ok=True)
     tmp = out_dir / f".{args.app}-{version}.{ext}.part"
     tmp.unlink(missing_ok=True)
-    log(f"  [download] downloading stock {app['package']} {version} from APKMirror")
-    _download_from_apkmirror(app, version, tmp)
-    try:
-        verify_stock(app, version, tmp)
-    except CliError as e:
+    providers = [("APKMirror", lambda: _download_from_apkmirror(app, version, tmp))]
+    version_code = getattr(args, "version_code", "") or ""
+    if version_code and app.get("apkpure_format"):
+        providers.append(("APKPure", lambda: _download_from_apkpure(app, version, version_code, tmp)))
+    errors: list[str] = []
+    for source_name, fetch in providers:
         tmp.unlink(missing_ok=True)
-        raise CliError(f"stock verification FAILED; refusing the file: {e}")
-    os.replace(tmp, out)
-    log(f"  [download] verified stock -> {rel(out)} sha256={sha256_file(out)}")
-    github_output(stock_path=rel(out))
-    print(rel(out))
-    return 0
+        log(f"  [download] downloading stock {app['package']} {version} via {source_name}")
+        try:
+            fetch()
+            verify_stock(app, version, tmp)
+        except Exception as e:
+            tmp.unlink(missing_ok=True)
+            errors.append(f"{source_name}: {e}")
+            log(f"  [download] {source_name} failed: {e}")
+            continue
+        os.replace(tmp, out)
+        log(f"  [download] verified stock -> {rel(out)} sha256={sha256_file(out)}")
+        github_output(stock_path=rel(out))
+        print(rel(out))
+        return 0
+    raise CliError("could not obtain a verified stock APK: " + "; ".join(errors))

@@ -118,7 +118,8 @@
       "Video picture-in-picture",
       "Video playback speed",
       "Volume key navigation"
-    ]
+    ],
+    "apkpure_format": "XAPK"
   },
   {
     "name": "linkedin",
@@ -194,7 +195,8 @@
       "Show video time",
       "Swipe between tabs",
       "Tap to hide controls in viewers"
-    ]
+    ],
+    "apkpure_format": "APK"
   },
   {
     "name": "discord",
@@ -282,7 +284,8 @@
       "View raw data",
       "Voice call sleep timer",
       "Voice volume boost (up to 400%)"
-    ]
+    ],
+    "apkpure_format": "XAPK"
   },
   {
     "name": "gboard",
@@ -351,7 +354,8 @@
       "Zhuyin Bottom Row Key Sizes",
       "Zhuyin Quick Traditional/Simplified Toggle",
       "Zhuyin Slide Input"
-    ]
+    ],
+    "apkpure_format": "XAPK"
   },
   {
     "name": "x",
@@ -425,6 +429,7 @@
       "NewX: Translator",
       "NewX: Unlock color customization",
       "NewX: Unlock downloads"
-    ]
+    ],
+    "apkpure_format": "XAPK"
   }
 ]

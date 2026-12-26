@@ -10,7 +10,8 @@ It does **not** fork or reimplement any patch logic. Every build:
 1. Resolves the latest **stable** patch bundle (`.mpp`) from the upstream patch repos.
 2. Resolves the compatible stock version via the official **Morphe Desktop CLI**
    (`list-versions`).
-3. Downloads the exact unmodified stock APK/APKM from APKMirror (free sources only) and
+3. Downloads the exact unmodified stock APK/APKM from APKMirror (free sources only; direct
+   APKPure exact-build fallback when APKMirror blocks) and
    verifies every nested APK's vendor signing certificate against pinned fingerprints.
 4. Builds a deterministic Morphe options file from the patch selections exported from
    Morphe Manager.
@@ -244,9 +245,9 @@ lives in `config/apps.json`. `morphe.py convert-export` only rewrites
 
 Prereqs: Python 3.12+ with `pip install -r requirements.txt`, `gh` authenticated, Java 21,
 and Android build-tools (`python3 scripts/morphe.py setup-android-tools` uses the SDK or
-downloads a pinned copy). For Discord's Cloudflare-protected page:
-`playwright install chromium`. Signing/scanning secrets are only needed in CI, but every
-pipeline utility works locally:
+downloads a pinned copy). No browser/Playwright is needed — APKMirror downloads use
+`curl_cffi`, with an exact-versionCode APKPure fallback for Cloudflare-blocked pages.
+Signing/scanning secrets are only needed in CI, but every pipeline utility works locally:
 
 ```bash
 # Resolve latest bundle + target version (writes work/resolved.json + prints outputs)
@@ -309,10 +310,11 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
   currently installed. Confirm the `KEYSTORE_CERT_SHA256` repository variable matches the
   exported Manager keystore, and that the ObtainX entry uses the right package (GboardWu
   is `dev.jason.com.google.android.inputmethod.latin`).
-- **APKMirror downloads:** curl_cffi handles most pages; Discord triggers Cloudflare and
-  uses headless Chromium via Playwright (installed automatically only when a patch job
-  runs). If APKMirror changes markup, `morphe.py download` logs available rows and fails the
-  app without blocking others (`fail-fast: false`).
+- **APKMirror downloads:** curl_cffi handles most pages. Discord's page triggers Cloudflare;
+  `morphe.py download` automatically falls back to direct APKPure download by exact
+  `versionCode` (`https://d.apkpure.com/b/XAPK/<package>?versionCode=...`) and still applies
+  the same vendor-signature verification. No browser automation is involved. If both
+  providers fail or markup changes, logs list the errors/available rows.
 - **GboardWu:** builds the exact `18.8.3.1022711984-release-arm64-v8a` from the bundle's
   compatibility list with the "Android 12L+" APKM variant; stock version, ABI, package
   rename and signing are asserted after building. Options default from the patch bundle

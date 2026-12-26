@@ -16,21 +16,36 @@ from .tooling import fetch_morphe_jar, java_env
 SUFFIX_RE = re.compile(r"\s+-\s+(?:Stable|Beta|Alpha|Nightly)$", re.I)
 
 
-def select_version_from_output(text: str) -> str:
-    line_re = re.compile(r"^\s+(.+?)\s*(?:\[versionCodes:.*?\])?\s*\(\d+ patches?\)\s*$")
-    versions: list[str] = []
+LINE_RE = re.compile(r"^\s+(.+?)\s*(?:\[versionCodes:\s*(.*?)\])?\s*\(\d+ patches?\)\s*$")
+CODE_RE = re.compile(r"([A-Z0-9_]+)=(\d+)")
+ARCH_CODE_KEYS = {"arm64-v8a": "ARM64_V8A", "armeabi-v7a": "ARMEABI_V7A", "x86_64": "X86_64", "x86": "X86"}
+
+
+def _natural_key(s: str):
+    return [(1, int(p), "") if p.isdigit() else (0, 0, p.lower()) for p in re.findall(r"\d+|\D+", s)]
+
+
+def select_version_target(text: str) -> tuple[str, dict[str, int]]:
+    entries: dict[str, dict[str, int]] = {}
     for raw in text.splitlines():
-        m = line_re.match(raw.rstrip("\r\n"))
+        m = LINE_RE.match(raw.rstrip("\r\n"))
         if not m:
             continue
         v = SUFFIX_RE.sub("", m.group(1).strip())
-        if v and v not in versions:
-            versions.append(v)
-    if not versions:
+        if not v:
+            continue
+        codes = {k: int(val) for k, val in CODE_RE.findall(m.group(2) or "")}
+        entries.setdefault(v, codes)
+    if not entries:
         raise CliError("no compatible versions found in list-versions output")
-    versions.sort(key=lambda s: [(1, int(p), "") if p.isdigit() else (0, 0, p.lower()) for p in re.findall(r"\d+|\D+", s)])
+    versions = sorted(entries, key=_natural_key)
     log("Candidates: " + ", ".join(versions))
-    return versions[-1]
+    best = versions[-1]
+    return best, entries[best]
+
+
+def select_version_from_output(text: str) -> str:
+    return select_version_target(text)[0]
 
 def plan_cmd(args) -> int:
     apps = [a["name"] for a in load_apps()]
@@ -141,7 +156,12 @@ def resolve_cmd(args) -> int:
     list_out = (r.stdout or "") + (r.stderr or "")
     if r.returncode != 0:
         die(f"list-versions failed: {list_out[-1500:]}")
-    target_version = select_version_from_output(list_out).strip()
+    target_version, version_codes = select_version_target(list_out)
+    target_version = target_version.strip()
+    arch_key = ARCH_CODE_KEYS.get(str(app.get("arch", "")).lower())
+    version_code = version_codes.get(arch_key) if arch_key else None
+    if version_code is None and version_codes:
+        version_code = max(version_codes.values())
 
     release_tag = f"{app_name}-v{target_version}-m{bundle_version}"
     exists = False
@@ -168,6 +188,7 @@ def resolve_cmd(args) -> int:
         "stock_package": stock_pkg,
         "patched_package": patched_pkg,
         "target_version": target_version,
+        "target_version_code": version_code or "",
         "stock_ext": stock_ext,
         "release_tag": release_tag,
         "skip": skip,
@@ -180,6 +201,7 @@ def resolve_cmd(args) -> int:
         bundle_asset=asset_name,
         mpp_path=rel(mpp_path),
         target_version=target_version,
+        target_version_code=version_code or "",
         stock_ext=stock_ext,
         release_tag=release_tag,
         skip="true" if skip else "false",

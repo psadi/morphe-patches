@@ -13,7 +13,8 @@ The repository does **not** contain or fork patch logic. It is a harness:
 1. Resolve the latest **stable** patch bundle (`.mpp`) from pinned upstream repositories
    and the compatible stock version via the official **Morphe Desktop CLI**
    (`list-versions`).
-2. Download the exact unmodified stock APK/APKM from APKMirror and verify every nested
+2. Download the exact unmodified stock APK/APKM from APKMirror (direct APKPure exact-build
+   fallback for Cloudflare-blocked pages) and verify every nested
    APK's vendor signing certificate against pinned SHA-256 fingerprints.
 3. Generate a deterministic Morphe options file from the owner's Morphe Manager export
    (selected patch names are the source of truth).
@@ -71,7 +72,7 @@ These are security/integrity invariants. Do not weaken them without explicit own
   `config/apps.json` `source_repo` and update `README.md`.
 - **Keep it Python-only.** No new shell scripts. All automation logic belongs in
   `scripts/morphe_ci/`, exposed through `scripts/morphe.py` subcommands; workflows should
-  stay thin wrappers. External binaries (`java`, `gh`, `apt-get`, `playwright`, `curl`)
+  stay thin wrappers. External binaries (`java`, `gh`, `apt-get`, `curl`)
   are invoked through Python subprocesses or minimal setup steps.
 - **Keep runtime dependencies small.** `requirements.txt` is the runtime dependency set;
   prefer the standard library. Add packages only when necessary and keep versions
@@ -102,7 +103,7 @@ scripts/
     tooling.py         Android build-tools discovery/pinned download, java_env, Morphe jar,
                        aapt badging / apksigner cert parsing
     resolve.py         plan/preflight/fingerprint, bundle release resolution + version select
-    apkmirror.py       curl_cffi downloader + Playwright Chromium Cloudflare fallback,
+    apkmirror.py       curl_cffi APKMirror downloader + direct APKPure fallback,
                        APKMirror row selection/slugs/version-code parsing
     stock.py           stock download cache + vendor-signature verification
     build.py           options generation, morphe-desktop patch, assertions, signing,
@@ -115,7 +116,7 @@ scripts/
 tests/
   conftest.py          puts scripts/ on sys.path
   test_core.py         pure-logic tests (no network, no Android SDK)
-requirements.txt       curl_cffi, beautifulsoup4, playwright, requests
+requirements.txt       curl_cffi, beautifulsoup4, requests
 requirements-dev.txt   pytest
 README.md              user setup, ObtainX configuration, security/scanning docs
 AGENTS.md              this file
@@ -127,7 +128,7 @@ AGENTS.md              this file
 import `common` and their documented dependencies:
 
 - `resolve` → `common`, `tooling`
-- `apkmirror` → `common` (+ optional `curl_cffi`, `bs4`, `playwright` imported lazily)
+- `apkmirror` → `common` (+ optional `curl_cffi`, `bs4` imported lazily)
 - `stock` → `common`, `tooling`, `apkmirror`
 - `build` → `common`, `tooling`
 - `scan` → `common` (+ optional `requests`)
@@ -150,7 +151,7 @@ Run `python3 scripts/morphe.py --help` for argparse help. Subcommands:
 | `plan` | Read `config/apps.json` (+ `APPS_INPUT` env CSV filter) → writes `matrix` JSON and `has_apps` to `GITHUB_OUTPUT`. |
 | `preflight` | Check required secrets/variable from env; write `ready=true/false`; emits `::warning` if setup incomplete. Never fails the job. |
 | `resolve --app NAME [--force true|false]` | Latest stable release of `source_repo` → download `patches-*.mpp`, run `list-versions`, pick newest compatible version, compute release tag, check existing release, write `GITHUB_OUTPUT` fields + `work/resolved.json` + step summary. |
-| `download --app NAME --version VER` | Cache-or-download stock APK/APKM from APKMirror, verify, write `work/stock/<app>-<version>.<ext>`, output `stock_path`. |
+| `download --app NAME --version VER [--version-code CODE]` | Cache-or-download stock APK/APKM from APKMirror; on failure (or verification failure) falls back to APKPure exact `versionCode` when `--version-code` and `apkpure_format` are present. Verify, write `work/stock/<app>-<version>.<ext>`, output `stock_path`. |
 | `build-options --app NAME --bundle PATH --out PATH` | Run `options-create` with pinned jar, then enable only `selected_patches`; fail if any selected patch is missing. |
 | `patch --bundle PATH --options PATH --stock PATH --out PATH --result PATH [--tmp DIR] [--jar PATH]` | Run pinned `morphe-desktop patch --exclusive --unsigned --result-file ...`. No secrets. |
 | `assert --app NAME --apk PATH --result PATH --version ... --bundle-version ... --bundle-tag ... --source-repo ... --stock PATH [--staging-dir DIR] [--metadata-out PATH]` | Assert result + package/version + selected patches; write `metadata.json`; with `--staging-dir`, copy `unsigned.apk`, `result.json`, `metadata.json`. |
@@ -184,6 +185,8 @@ Array of app objects. Fields:
 - `bundle_name`: Manager display name (metadata).
 - `arch`: target phone ABI (all `arm64-v8a`).
 - `download_kind`: `apk` or `apkm` metadata.
+- `apkpure_format`: APKPure container for fallback (`XAPK` for split bundles, `APK` for
+  single base APK); used with exact `versionCode` from `list-versions`.
 - `apkmirror`:
   - `owner`: first APKMirror path segment (`redditinc`, `linkedin`, `discord`, `google-inc`, `x-corp`).
   - `app_path`: second segment (`reddit`, `linkedin-linkedin`, `discord-chat-for-gamers`, `gboard`, `x`).
@@ -198,11 +201,14 @@ Array of app objects. Fields:
 - `selected_patches`: exact patch names from Manager; the source of truth for options
   generation. Populated/updated by `convert-export`; do not silently add/drop patches.
 
-APKMirror row selection (`apkmirror._select_apkm_row`): filter by format + arch, prefer
-exact arch over `arch + other`, then highest minimum Android version, then highest
-versionCode. This is why Gboard picks the arm64-v8a Android 12L+ bundle and X picks the
-exact arm64-v8a row. If APKMirror changes markup, logs list available rows; fix parser and
-add/update tests.
+APKMirror row selection (`apkmirror._select_apkm_row`): require the exact target version
+in the row text, filter by format + arch, prefer exact arch over `arch + other`, then
+highest minimum Android version, then highest versionCode. Exact-version filtering is why
+Gboard picks the `-release-arm64-v8a` row rather than the higher-versionCode `-beta-`
+row, and X picks the exact arm64-v8a row. If APKMirror changes markup, logs list available
+rows; fix parser and add/update tests. `_download_from_apkpure` uses APKPure's direct
+`https://d.apkpure.com/b/<XAPK|APK>/<package>?versionCode=<code>` endpoint as fallback
+(curl_cffi, same vendor-signature verification; no browser).
 
 ### `config/manager-export.json`
 
@@ -279,7 +285,7 @@ Jobs run on separate runners; artifacts bridge them (`retention-days: 7`):
 1. **patch** (contents: read, zero secrets):
    - checkout (persist-credentials false), Java 21, Python 3.12, pip install requirements,
      `setup-android-tools`, `resolve` (needs GH_TOKEN for `gh api` release lookup),
-     cache+install Playwright Chromium (for APKMirror Cloudflare fallback), cache stock APK
+     cache stock APK
      (`work/stock`, key `stock-<OS>-<app>-<target_version>`), `download`, `build-options`,
      `patch`, `assert --staging-dir work/artifact-unsigned`, upload artifact
      `unsigned-<app>` (contains `unsigned.apk`, `result.json`, `metadata.json`).
@@ -355,7 +361,7 @@ with `releaseDateAsVersion` sees an update. `force=false` skips if tag exists.
 
 1. Add config object to `config/apps.json` with name/slug, packages, source_repo,
    APKMirror owner/app_path/app_slug/format/arch/version_transform/version_suffix,
-   keeps_releases=2, selected_patches from Manager export. Add package→app mapping in
+   apkpure_format (XAPK/APK), keeps_releases=2, selected_patches from Manager export. Add package→app mapping in
    `PKG_TO_APP` if using Manager export conversion; update `tests/test_core.py` if needed.
 2. Determine APKMirror URL/slug by checking the live release page; verify row selection
    with logs from `morphe.py download` (or add fixture test).
@@ -390,8 +396,8 @@ Use a throwaway PKCS12 keystore (`keytool -genkeypair -keystore /tmp/test.p12
 `KEYSTORE_BASE64` and `KEYSTORE_CERT_SHA256` from it; run `morphe.py sign ...` to a scratch
 `--staging-dir`. Never point tests at the owner's real keystore or commit test outputs.
 Full local dry run in `README.md`; use `work/` (gitignored) for all outputs and `.cache/`
-for ClamAV DB. For network tests, APKMirror may need Playwright Chromium (install via
-`playwright install chromium`).
+for ClamAV DB. No browser/Playwright dependency: APKMirror uses curl_cffi and falls back to
+direct APKPure download by versionCode (`d.apkpure.com`).
 
 ## 8. Testing and verification requirements
 
@@ -430,10 +436,10 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   secret) under Settings → Secrets and variables → Actions → Variables.
 - **Sign fails fingerprint mismatch:** exported keystore differs from variable value; run
   `fingerprint` again on the exact keystore. Android would reject updates if mismatched.
-- **Download fails / Cloudflare:** curl_cffi path blocked → Playwright Chromium fallback
-  (discord currently needs it). Check APKMirror markup/row logs; update `apkmirror.py`
-  parser + tests. Stock cache hit can mask download issues; clear cache key by changing
-  version or delete cache entry.
+- **Download fails / Cloudflare:** curl_cffi APKMirror fetch blocked → direct APKPure
+  exact-`versionCode` fallback (Discord currently uses this). Check APKMirror markup/row
+  logs; update `apkmirror.py` parser + tests. Stock cache hit can mask download issues;
+  clear cache key by changing version or delete cache entry.
 - **Stock verification fails:** inspect reason (package/versionName/ABI/cert allowed list,
   zip safety). Do not bypass; verify APKMirror row/version. Gboard version includes
   `-release-arm64-v8a`; Discord `- Stable` is normalized.

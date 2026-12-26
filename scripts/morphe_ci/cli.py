@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("download")
     sp.add_argument("--app", required=True)
     sp.add_argument("--version", required=True)
+    sp.add_argument("--version-code", default="", help="stock versionCode for APKPure fallback")
     sp.set_defaults(func=download_cmd)
 
     sp = sub.add_parser("build-options")

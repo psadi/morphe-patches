@@ -1,9 +1,8 @@
-"""APKMirror downloader with curl_cffi and Playwright Chromium Cloudflare fallback."""
+"""Stock download providers: APKMirror (curl_cffi) and direct APKPure exact-build fallback."""
 from __future__ import annotations
 
 import os
 import re
-import time
 from pathlib import Path
 
 from .common import CliError, log
@@ -48,102 +47,6 @@ class CurlGetter:
 
     def close(self):
         pass
-
-class PlaywrightGetter:
-    def __init__(self):
-        from playwright.sync_api import sync_playwright
-
-        self._pw = sync_playwright().start()
-        self.browser = self._pw.chromium.launch(
-            headless=True,
-            channel="chromium",
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-blink-features=AutomationControlled",
-            ],
-        )
-        self.context = self.browser.new_context(
-            user_agent=(
-                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                f"(KHTML, like Gecko) Chrome/{self.browser.version} Safari/537.36"
-            ),
-            locale="en-US",
-            accept_downloads=True,
-        )
-        self.page = self.context.new_page()
-        self.ua = self.page.evaluate("navigator.userAgent")
-        self._warmup()
-
-    def _warmup(self) -> None:
-        # Clear Cloudflare on the site root first; datacenter runners often fail
-        # when the protected release page is the very first request.
-        try:
-            self.page.goto(APKM_BASE + "/", wait_until="domcontentloaded", timeout=60000)
-            self.page.wait_for_timeout(1500)
-            self._wait_clear(25, require_marker=False)
-        except Exception:
-            pass
-
-    def _wait_clear(self, secs: int, require_marker: bool = True) -> bool:
-        deadline = time.time() + secs
-        while True:
-            try:
-                title = self.page.title()
-            except Exception:
-                title = ""
-            if title and not CHALLENGE_RE.search(title):
-                try:
-                    html = self.page.content()
-                    if not require_marker or "table-row" in html or "download" in html.lower():
-                        return True
-                except Exception:
-                    pass
-            if time.time() > deadline:
-                return False
-            self.page.wait_for_timeout(4000)
-
-    def get_html(self, url: str, referer: str | None = None) -> str:
-        for attempt, wait_s in enumerate((45, 45, 30)):
-            try:
-                self.page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            except Exception as e:
-                if attempt == 2:
-                    raise RuntimeError(f"browser navigation failed for {url}: {e}")
-                self.page.wait_for_timeout(2000)
-                continue
-            self.page.wait_for_timeout(1500)
-            if self._wait_clear(wait_s):
-                return self.page.content()
-        raise RuntimeError(f"Cloudflare challenge did not clear for {url}")
-
-    def download(self, url: str, referer: str, out: Path) -> None:
-        cookies = {c["name"]: c["value"] for c in self.context.cookies()}
-        if creq is None:
-            raise RuntimeError("curl_cffi is required to stream the file")
-        s = creq.Session(impersonate="chrome", timeout=180)
-        for k, v in cookies.items():
-            s.cookies.set(k, v, domain=".apkmirror.com")
-        r = s.get(url, headers={"Referer": referer, "User-Agent": self.ua}, stream=True)
-        if r.status_code == 200:
-            ctype = (r.headers.get("content-type") or "").lower()
-            if "html" not in ctype and "text/" not in ctype:
-                wrote = _write_stream(r.iter_content(1 << 16), out)
-                log(f"  [apkmirror] wrote {wrote} bytes -> {out}")
-                if wrote > 0:
-                    return
-        log(f"  [apkmirror] curl_cffi file fetch returned HTTP {r.status_code}; retrying via browser request")
-        resp = self.context.request.get(url, headers={"Referer": referer}, timeout=300_000)
-        if resp.status != 200:
-            raise RuntimeError(f"browser file fetch HTTP {resp.status}")
-        out.write_bytes(resp.body())
-
-    def close(self):
-        try:
-            self.browser.close()
-        finally:
-            self._pw.stop()
 
 def _write_stream(chunks, out: Path) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -257,23 +160,51 @@ def _select_apkm_row(html: str, app: dict, fmt: str, version: str) -> dict:
     )
     return best
 
+
+def _download_from_apkpure(app: dict, version: str, version_code: str, out: Path) -> None:
+    """Direct APKPure mirror download by exact versionCode (fallback when APKMirror blocks)."""
+    if creq is None:
+        raise CliError("curl_cffi is not installed")
+    fmt = app.get("apkpure_format", "APK")
+    url = f"https://d.apkpure.com/b/{fmt}/{app['package']}?versionCode={version_code}"
+    log(f"  [apkpure] downloading {url}")
+    session = creq.Session(impersonate="chrome", timeout=180)
+    r = session.get(
+        url,
+        headers={
+            "Referer": "https://apkpure.net/",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        },
+        stream=True,
+    )
+    if r.status_code != 200:
+        raise RuntimeError(f"APKPure HTTP {r.status_code}")
+    ctype = (r.headers.get("content-type") or "").lower()
+    if "html" in ctype or "text/" in ctype:
+        raise RuntimeError(f"APKPure returned HTML/content-type {ctype!r}")
+    tmp = out.with_name(out.name + ".part")
+    tmp.unlink(missing_ok=True)
+    wrote = _write_stream(r.iter_content(1 << 16), tmp)
+    if wrote < 1_000_000:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"APKPure file too small ({wrote} bytes)")
+    with open(tmp, "rb") as fh:
+        if fh.read(2) != b"PK":
+            tmp.unlink(missing_ok=True)
+            raise RuntimeError("APKPure file is not a zip/APK")
+    os.replace(tmp, out)
+    log(f"  [apkpure] downloaded {app['name']} {version} -> {out} ({wrote} bytes)")
+
 def _download_from_apkmirror(app: dict, version: str, out: Path) -> None:
     fmt = app["apkmirror"]["format"]
     rel_url = _apkm_release_url(app, version)
     log(f"  [apkmirror] release page {rel_url}")
     getter = None
     try:
-        try:
-            getter = CurlGetter()
-            html = getter.get_html(rel_url)
-            log("  [apkmirror] fetched release page via curl_cffi")
-        except Exception as e:
-            log(f"  [apkmirror] curl_cffi path unavailable ({e}); falling back to headless Chromium")
-            if getter is not None:
-                getter.close()
-            getter = PlaywrightGetter()
-            html = getter.get_html(rel_url)
-            log("  [apkmirror] fetched release page via Playwright Chromium")
+        getter = CurlGetter()
+        html = getter.get_html(rel_url)
+        log("  [apkmirror] fetched release page via curl_cffi")
         row = _select_apkm_row(html, app, fmt, version)
         variant_url = APKM_BASE + row["href"]
         variant_html = getter.get_html(variant_url, referer=rel_url)
