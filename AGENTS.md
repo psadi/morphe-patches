@@ -207,7 +207,7 @@ highest minimum Android version, then highest versionCode. Exact-version filteri
 Gboard picks the `-release-arm64-v8a` row rather than the higher-versionCode `-beta-`
 row, and X picks the exact arm64-v8a row. If APKMirror changes markup, logs list available
 rows; fix parser and add/update tests. `_download_from_apkpure` uses APKPure's direct
-`https://d.apkpure.com/b/<XAPK|APK>/<package>?versionCode=<code>` endpoint as fallback
+`https://d.apkpure.net/b/<XAPK|APK>/<package>?versionCode=<code>` endpoint as fallback
 (curl_cffi, same vendor-signature verification; no browser).
 
 ### `config/manager-export.json`
@@ -397,7 +397,7 @@ Use a throwaway PKCS12 keystore (`keytool -genkeypair -keystore /tmp/test.p12
 `--staging-dir`. Never point tests at the owner's real keystore or commit test outputs.
 Full local dry run in `README.md`; use `work/` (gitignored) for all outputs and `.cache/`
 for ClamAV DB. No browser/Playwright dependency: APKMirror uses curl_cffi and falls back to
-direct APKPure download by versionCode (`d.apkpure.com`).
+direct APKPure download by versionCode (`d.apkpure.net`).
 
 ## 8. Testing and verification requirements
 

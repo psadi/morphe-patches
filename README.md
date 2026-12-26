@@ -312,7 +312,7 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
   is `dev.jason.com.google.android.inputmethod.latin`).
 - **APKMirror downloads:** curl_cffi handles most pages. Discord's page triggers Cloudflare;
   `morphe.py download` automatically falls back to direct APKPure download by exact
-  `versionCode` (`https://d.apkpure.com/b/XAPK/<package>?versionCode=...`) and still applies
+  `versionCode` (`https://d.apkpure.net/b/XAPK/<package>?versionCode=...`) and still applies
   the same vendor-signature verification. No browser automation is involved. If both
   providers fail or markup changes, logs list the errors/available rows.
 - **GboardWu:** builds the exact `18.8.3.1022711984-release-arm64-v8a` from the bundle's

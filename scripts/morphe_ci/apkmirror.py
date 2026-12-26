@@ -166,7 +166,7 @@ def _download_from_apkpure(app: dict, version: str, version_code: str, out: Path
     if creq is None:
         raise CliError("curl_cffi is not installed")
     fmt = app.get("apkpure_format", "APK")
-    url = f"https://d.apkpure.com/b/{fmt}/{app['package']}?versionCode={version_code}"
+    url = f"https://d.apkpure.net/b/{fmt}/{app['package']}?versionCode={version_code}"
     log(f"  [apkpure] downloading {url}")
     session = creq.Session(impersonate="chrome", timeout=180)
     r = session.get(
