@@ -116,7 +116,7 @@ jobs:
           name: unsigned-${{ inputs.app_name }}
           path: work/artifact-unsigned/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
       - name: Skip notice
         if: steps.resolve.outputs.skip == 'true'
         env:
@@ -172,7 +172,7 @@ jobs:
           name: signed-${{ inputs.app_name }}
           path: work/artifact-signed/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   scan:
     name: scan (${{ inputs.app_name }})
@@ -214,7 +214,7 @@ jobs:
           name: scan-${{ inputs.app_name }}
           path: work/scan/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
       - name: Enforce scan gate
         run: python3 scripts/morphe.py enforce-scans --scan-dir work/scan
 

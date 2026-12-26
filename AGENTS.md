@@ -280,7 +280,7 @@ push touching `config/**`, `patches/**`, `.github/workflows/build.yml`,
 
 ### `app-build.yml` (reusable per app)
 
-Jobs run on separate runners; artifacts bridge them (`retention-days: 7`):
+Jobs run on separate runners; artifacts bridge them (`retention-days: 1`; they are only needed within the same run, and daily cleanup saves Actions storage):
 
 1. **patch** (contents: read, zero secrets):
    - checkout (persist-credentials false), Java 21, Python 3.12, pip install requirements,
