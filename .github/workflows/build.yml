@@ -63,8 +63,11 @@ jobs:
             matrix="$all"
           fi
           count="$(echo "$matrix" | jq 'length')"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          if [ "$count" -gt 0 ]; then echo "has_apps=true" >> "$GITHUB_OUTPUT"; else echo "has_apps=false" >> "$GITHUB_OUTPUT"; fi
+          compressed="$(echo "$matrix" | jq -c .)"
+          {
+            echo "matrix=$compressed"
+            echo "has_apps=$([ "$count" -gt 0 ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
           echo "Apps: $matrix"
 
   preflight:
