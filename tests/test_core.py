@@ -64,6 +64,7 @@ def test_vt_policy_allows_known_repack_false_positives():
     policy = load_json(ROOT / "config/scan-policy.json")
     results = {
         "BitDefenderFalx": {"category": "malicious", "result": "Android.Riskware.Repack.rHLRI", "engine_name": "BitDefenderFalx"},
+        "BitDefenderFalxAgent": {"category": "malicious", "result": "Android.Riskware.Agent.aGLEO", "engine_name": "BitDefenderFalx"},
         "Google": {"category": "suspicious", "result": "Detected", "engine_name": "Google"},
         "Ikarus": {"category": "malicious", "result": "Trojan-Dropper.AndroidOS.Agent", "engine_name": "Ikarus"},
         "SomeAV": {"category": "suspicious", "result": "PUA.Repack", "engine_name": "SomeAV"},
@@ -74,7 +75,7 @@ def test_vt_policy_allows_known_repack_false_positives():
     assert eff == {"malicious": 0, "suspicious": 0}
     assert violations == []
     assert blocking == []
-    assert len(allowed) == 4
+    assert len(allowed) == 5
 
 
 def test_vt_policy_blocks_named_threat_from_non_allowlisted_engine():
@@ -144,6 +145,7 @@ def test_apkmirror_selects_arm64_bundle_with_newest_min_android():
     href10 = "/apk/google-inc/gboard/foo/gboard-arm64-10-android-apk-download/"
     href12 = "/apk/google-inc/gboard/foo/gboard-arm64-12-android-apk-download/"
     href_apk = "/apk/google-inc/gboard/foo/gboard-arm64-apk-android-apk-download/"
+    href_beta = "/apk/google-inc/gboard/foo/gboard-arm64-beta-android-apk-download/"
     html = "\n".join(
         [
             _row_html(["Variant", "Arch", "Version Minimum", "DPI"]),
@@ -159,9 +161,13 @@ def test_apkmirror_selects_arm64_bundle_with_newest_min_android():
                 '<div class="table-cell">18.8.3.1022711984-release-arm64-v8a APK 3891 176125038 December 4, 2026</div>',
                 f'<div class="table-cell"><a href="{href_apk}">18.8.3.1022711984-release-arm64-v8a APK 3891 176125038 December 4, 2026</a></div>',
             ),
+            _row_html(["18.8.3.1022711984-beta-arm64-v8a BUNDLE 10 S 3891 176125046 December 10, 2026", "arm64-v8a", "Android 12L+", "480-640dpi"]).replace(
+                '<div class="table-cell">18.8.3.1022711984-beta-arm64-v8a BUNDLE 10 S 3891 176125046 December 10, 2026</div>',
+                f'<div class="table-cell"><a href="{href_beta}">18.8.3.1022711984-beta-arm64-v8a BUNDLE 10 S 3891 176125046 December 10, 2026</a></div>',
+            ),
         ]
     )
-    row = _select_apkm_row(html, apps["gboard"], "apkm")
+    row = _select_apkm_row(html, apps["gboard"], "apkm", "18.8.3.1022711984-release-arm64-v8a")
     assert row["href"] == href12
     assert row["format"] == "apkm"
 
@@ -183,7 +189,7 @@ def test_apkmirror_prefers_exact_arch_over_plus_arch():
             ),
         ]
     )
-    row = _select_apkm_row(html, apps["x"], "apkm")
+    row = _select_apkm_row(html, apps["x"], "apkm", "12.53.0-prod.01")
     assert row["href"] == href_exact
 
 

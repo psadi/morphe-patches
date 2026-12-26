@@ -74,8 +74,19 @@ class PlaywrightGetter:
         )
         self.page = self.context.new_page()
         self.ua = self.page.evaluate("navigator.userAgent")
+        self._warmup()
 
-    def _wait_clear(self, secs: int) -> bool:
+    def _warmup(self) -> None:
+        # Clear Cloudflare on the site root first; datacenter runners often fail
+        # when the protected release page is the very first request.
+        try:
+            self.page.goto(APKM_BASE + "/", wait_until="domcontentloaded", timeout=60000)
+            self.page.wait_for_timeout(1500)
+            self._wait_clear(25, require_marker=False)
+        except Exception:
+            pass
+
+    def _wait_clear(self, secs: int, require_marker: bool = True) -> bool:
         deadline = time.time() + secs
         while True:
             try:
@@ -85,7 +96,7 @@ class PlaywrightGetter:
             if title and not CHALLENGE_RE.search(title):
                 try:
                     html = self.page.content()
-                    if "table-row" in html or "download" in html.lower():
+                    if not require_marker or "table-row" in html or "download" in html.lower():
                         return True
                 except Exception:
                     pass
@@ -94,14 +105,16 @@ class PlaywrightGetter:
             self.page.wait_for_timeout(4000)
 
     def get_html(self, url: str, referer: str | None = None) -> str:
-        for attempt in range(2):
+        for attempt, wait_s in enumerate((45, 45, 30)):
             try:
                 self.page.goto(url, wait_until="domcontentloaded", timeout=60000)
             except Exception as e:
-                if attempt == 1:
+                if attempt == 2:
                     raise RuntimeError(f"browser navigation failed for {url}: {e}")
+                self.page.wait_for_timeout(2000)
                 continue
-            if self._wait_clear(45 if attempt == 0 else 30):
+            self.page.wait_for_timeout(1500)
+            if self._wait_clear(wait_s):
                 return self.page.content()
         raise RuntimeError(f"Cloudflare challenge did not clear for {url}")
 
@@ -216,12 +229,16 @@ def _parse_apkm_rows(html: str) -> list[dict]:
         )
     return rows
 
-def _select_apkm_row(html: str, app: dict, fmt: str) -> dict:
+def _select_apkm_row(html: str, app: dict, fmt: str, version: str) -> dict:
     arch_want = app["apkmirror"].get("arch", app.get("arch", "arm64-v8a")).lower()
     rows = _parse_apkm_rows(html)
     matching = []
     for row in rows:
         if row["format"] != fmt:
+            continue
+        # Exact target version must appear in the row text (e.g. rejects
+        # Gboard "18.8.3...-beta-arm64-v8a" when target is "-release-arm64-v8a").
+        if version.lower() not in row["text"].lower():
             continue
         parts = [p.strip() for p in row["arch"].split("+")]
         arch_ok = ("universal" in parts) if arch_want == "universal" else (arch_want in row["arch"])
@@ -230,7 +247,7 @@ def _select_apkm_row(html: str, app: dict, fmt: str) -> dict:
     if not matching:
         available = ", ".join(f"{r['format']}/{r['arch']}/{r['min_android']}" for r in rows) or "none"
         raise CliError(
-            f"no APKMirror row matching format={fmt} arch={arch_want}; available: {available}"
+            f"no APKMirror row matching version={version} format={fmt} arch={arch_want}; available: {available}"
         )
     matching.sort(key=lambda x: (x[0], x[1]["min_score"], x[1]["version_code"]), reverse=True)
     best = matching[0][1]
@@ -257,7 +274,7 @@ def _download_from_apkmirror(app: dict, version: str, out: Path) -> None:
             getter = PlaywrightGetter()
             html = getter.get_html(rel_url)
             log("  [apkmirror] fetched release page via Playwright Chromium")
-        row = _select_apkm_row(html, app, fmt)
+        row = _select_apkm_row(html, app, fmt, version)
         variant_url = APKM_BASE + row["href"]
         variant_html = getter.get_html(variant_url, referer=rel_url)
         dl = re.search(r'href="(/apk/[^"]*/download/\?key=[^"]+)"', variant_html)

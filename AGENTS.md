@@ -223,9 +223,9 @@ package's source repo differs from `apps.json`, conversion warns and ignores it.
 - `allow`: list of rules matched against VT results. A rule can constrain `engine`
   (VT engine key or engine_name, case-insensitive), `category` (exact), and/or
   `label_regex` (Python regex on result label). All specified constraints must match.
-  Current rules: BitDefenderFalx repack riskware; Google suspicious / `Detected`;
-  Ikarus exact `Trojan-Dropper.AndroidOS.Agent`; generic labels starting
-  `PUA|Riskware|Hacktool`. Keep every rule as narrow as possible.
+  Current rules: BitDefenderFalx generic repack/agent/testkey riskware; Google
+  suspicious / `Detected`; Ikarus exact `Trojan-Dropper.AndroidOS.Agent`; generic labels
+  starting `PUA|Riskware|Hacktool`. Keep every rule as narrow as possible.
 - `clamav_allow`: optional regex list for ClamAV signatures (currently empty). Prefer
   fixing false-positive causes; adding entries needs evidence.
 

@@ -7,7 +7,7 @@
   "allow": [
     {
       "engine": "BitDefenderFalx",
-      "label_regex": "(?i)riskware\\.repack"
+      "label_regex": "(?i)^android\\.riskware\\.(repack|agent|testkey)\\.[A-Za-z0-9]+$"
     },
     {
       "engine": "Google",
