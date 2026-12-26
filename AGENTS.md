@@ -361,8 +361,9 @@ with `releaseDateAsVersion` sees an update. `force=false` skips if tag exists.
 
 1. Add config object to `config/apps.json` with name/slug, packages, source_repo,
    APKMirror owner/app_path/app_slug/format/arch/version_transform/version_suffix,
-   apkpure_format (XAPK/APK), keeps_releases=2, selected_patches from Manager export. Add package→app mapping in
-   `PKG_TO_APP` if using Manager export conversion; update `tests/test_core.py` if needed.
+   apkpure_format (XAPK/APK), keeps_releases=2, selected_patches from Manager export.
+   Selection mapping is derived from each app's `package` field automatically —
+   no code change needed in `config.py`. Update `tests/test_core.py` if needed.
 2. Determine APKMirror URL/slug by checking the live release page; verify row selection
    with logs from `morphe.py download` (or add fixture test).
 3. Pin stock vendor signatures in `config/expected-signatures.json`: download genuine

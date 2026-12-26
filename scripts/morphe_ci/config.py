@@ -39,12 +39,13 @@ def _bundles_of(doc) -> list[dict]:
 def _convert_apps(export_doc, apps: list[dict]):
     out = json.loads(json.dumps(apps))
     by_app = {a["name"]: a for a in out}
+    by_pkg = {a["package"].lower(): a["name"] for a in out}
     updated: set[str] = set()
     warnings: list[str] = []
     for bundle in _bundles_of(export_doc):
         repo = _source_repo_of(bundle).lower()
         for pkg, patches in (bundle.get("selections") or {}).items():
-            app_name = PKG_TO_APP.get(pkg)
+            app_name = by_pkg.get(pkg.lower()) or PKG_TO_APP.get(pkg)
             if not app_name:
                 continue
             app = by_app[app_name]
