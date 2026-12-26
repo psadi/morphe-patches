@@ -230,7 +230,9 @@ def sign_cmd(args) -> int:
         run(
             [
                 apksigner, "sign", "--ks", str(ks), "--ks-key-alias", alias,
-                "--ks-pass", "env:KEYSTORE_PASSWORD", "--key-pass", "env:KEY_PASSWORD",
+                # CLI flag names only; password values are read from env vars, never literals.
+                "--ks-pass", "env:KEYSTORE_PASSWORD",  # ggignore
+                "--key-pass", "env:KEY_PASSWORD",  # ggignore
                 "--out", str(out), str(aligned),
             ],
             env=env,

@@ -454,6 +454,12 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   package (GboardWu renamed).
 - **Scheduled build stops after ~60 days:** run keepalive workflow manually; weekly
   keepalive commit resets GitHub's 60-day idle cron disable.
+- **GitGuardian alert on `--key-pass` / `--ks-pass`:** false positive. Those are
+  `apksigner` CLI flag names; actual password values come from env vars
+  (`env:KEYSTORE_PASSWORD` / `env:KEY_PASSWORD`), never literals. The lines carry
+  `# ggignore`; historical commit `995388b` has the same non-secret line and can be
+  ignored as a false positive in GitGuardian. Never "fix" this by inserting a real
+  password literal.
 - **Shizuku/ObtainX on phone:** Shizuku wireless debugging needs restart after reboot;
   ObtainX install method Shizuku/InstallerX; first CI APK must match existing Manager
   keystore to install in place.
