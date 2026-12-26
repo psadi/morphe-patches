@@ -16,7 +16,7 @@ from morphe_ci.common import ROOT, load_json, parse_bool
 from morphe_ci.config import _convert_apps, _gen_obtainium_config
 from morphe_ci.release import build_release_notes
 from morphe_ci.resolve import select_version_from_output
-from morphe_ci.scan import _evaluate_vt
+from morphe_ci.scan import _ensure_freshclam_conf, _evaluate_vt
 
 
 def test_parse_bool_accepts_common_values():
@@ -121,6 +121,18 @@ def test_apkmirror_version_code_parsing_uses_build_code():
     assert _parse_apkm_version_code("18.8.3.1022711984-release-arm64-v8a BUNDLE 2 S 3891 176125038 December 4, 2026") == 176125038
     assert _parse_apkm_version_code("2026.40.0 BUNDLE 26 S 2640091 October 7, 2026") == 2640091
     assert _parse_apkm_version_code("4.1.1288 APK 219600 December 20, 2026") == 219600
+
+
+def test_freshclam_conf_is_private(tmp_path: Path):
+    db_dir = tmp_path / ".cache" / "clamav"
+    db_dir.mkdir(parents=True)
+    conf = _ensure_freshclam_conf(db_dir)
+    mode = conf.stat().st_mode & 0o777
+    assert mode == 0o600
+    text = conf.read_text()
+    assert f"DatabaseDirectory {db_dir}" in text
+    assert "DatabaseMirror database.clamav.net" in text
+    assert "NotifyClamd" not in text
 
 
 def _row_html(cells):

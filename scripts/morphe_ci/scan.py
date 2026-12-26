@@ -31,6 +31,18 @@ def _resolve_asset(apk: str | None, directory: str | None, metadata: str | None)
 def _write_report(path: Path, report: dict) -> None:
     write_json(path, report)
 
+def _ensure_freshclam_conf(db_dir: Path) -> Path:
+    conf = db_dir / "freshclam.conf"
+    conf.write_text(
+        f"DatabaseDirectory {db_dir}\nUpdateLogFile {db_dir / 'freshclam.log'}\n"
+        "DatabaseMirror database.clamav.net\nLogTime yes\n",
+        encoding="utf-8",
+    )
+    # freshclam refuses config files readable by group/others (requires 0600/0700).
+    os.chmod(conf, 0o600)
+    return conf
+
+
 def scan_clamav_cmd(args) -> int:
     report_path = Path(args.report)
     apk = _resolve_asset(args.apk, args.dir, args.metadata)
@@ -55,12 +67,7 @@ def scan_clamav_cmd(args) -> int:
         if not clamscan:
             raise CliError("clamscan not installed")
         if freshclam:
-            conf = db_dir / "freshclam.conf"
-            conf.write_text(
-                f"DatabaseDirectory {db_dir}\nUpdateLogFile {db_dir / 'freshclam.log'}\n"
-                "DatabaseMirror database.clamav.net\nLogTime yes\nNotifyClamd no\n",
-                encoding="utf-8",
-            )
+            conf = _ensure_freshclam_conf(db_dir)
             log("  [clamav] updating ClamAV signature database")
             fr = run([freshclam, f"--config-file={conf}", "--quiet"], check=False, timeout=900)
             if fr.returncode != 0:
