@@ -45,12 +45,12 @@ jobs:
       - name: Install Python dependencies
         run: python3 -m pip install --quiet -r requirements.txt
       - name: Set up Android build-tools (aapt/apksigner/zipalign)
-        run: bash scripts/setup-android-tools.sh
+        run: python3 scripts/morphe.py setup-android-tools
       - name: Resolve latest bundle, target version and skip decision
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/resolve-app.sh "${{ inputs.app_name }}" "${{ inputs.force }}"
+        run: python3 scripts/morphe.py resolve --app "${{ inputs.app_name }}" --force "${{ inputs.force }}"
       - name: Cache Playwright Chromium
         if: steps.resolve.outputs.skip != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -69,37 +69,24 @@ jobs:
       - name: Download and verify stock APK
         if: steps.resolve.outputs.skip != 'true'
         id: stock
-        run: bash scripts/download-apk.sh "${{ inputs.app_name }}" "${{ steps.resolve.outputs.target_version }}"
+        run: python3 scripts/morphe.py download --app "${{ inputs.app_name }}" --version "${{ steps.resolve.outputs.target_version }}"
       - name: Generate deterministic options file from Manager selections
         if: steps.resolve.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          java -jar work/tools/morphe-desktop.jar options-create \
-            --patches "${{ steps.resolve.outputs.mpp_path }}" \
-            -f "${{ steps.resolve.outputs.stock_package }}" \
-            -o work/options-default.json
-          python3 scripts/filter_options.py \
-            --default work/options-default.json \
-            --apps config/apps.json \
-            --app "${{ inputs.app_name }}" \
-            --out work/options.json
+        run: python3 scripts/morphe.py build-options --app "${{ inputs.app_name }}" --bundle "${{ steps.resolve.outputs.mpp_path }}" --out work/options.json
       - name: Patch with Morphe Desktop CLI (unsigned, no secrets in this job)
         if: steps.resolve.outputs.skip != 'true'
         run: |
-          set -euo pipefail
-          bash scripts/patch.sh \
-            --jar work/tools/morphe-desktop.jar \
+          python3 scripts/morphe.py patch \
             --bundle "${{ steps.resolve.outputs.mpp_path }}" \
             --options work/options.json \
             --stock "${{ steps.stock.outputs.stock_path }}" \
             --out "work/out/${{ inputs.app_name }}-unsigned.apk" \
             --result work/out/result.json \
             --tmp work/tmp
-      - name: Assert patch result and build metadata
+      - name: Assert patch result and stage unsigned artifact
         if: steps.resolve.outputs.skip != 'true'
         run: |
-          set -euo pipefail
-          python3 scripts/assert_patch.py \
+          python3 scripts/morphe.py assert \
             --app "${{ inputs.app_name }}" \
             --apk "work/out/${{ inputs.app_name }}-unsigned.apk" \
             --result work/out/result.json \
@@ -108,15 +95,7 @@ jobs:
             --bundle-tag "${{ steps.resolve.outputs.bundle_tag }}" \
             --source-repo "${{ steps.resolve.outputs.source_repo }}" \
             --stock "${{ steps.stock.outputs.stock_path }}" \
-            --metadata-out work/release/metadata.json
-      - name: Stage unsigned artifact
-        if: steps.resolve.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p work/artifact-unsigned
-          cp "work/out/${{ inputs.app_name }}-unsigned.apk" work/artifact-unsigned/unsigned.apk
-          cp work/out/result.json work/artifact-unsigned/result.json
-          cp work/release/metadata.json work/artifact-unsigned/metadata.json
+            --staging-dir work/artifact-unsigned
       - name: Upload unsigned artifact
         if: steps.resolve.outputs.skip != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -144,8 +123,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
       - name: Set up Android build-tools
-        run: bash scripts/setup-android-tools.sh
+        run: python3 scripts/morphe.py setup-android-tools
       - name: Download unsigned artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -157,27 +139,14 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_CERT_SHA256: ${{ vars.KEYSTORE_CERT_SHA256 }}
         run: |
-          set -euo pipefail
-          ASSET_NAME="$(jq -r '.asset_name' work/unsigned/metadata.json)"
-          mkdir -p work/artifact-signed
-          bash scripts/sign.sh "${{ inputs.app_name }}" work/unsigned/unsigned.apk "work/artifact-signed/$ASSET_NAME"
-          cp work/unsigned/metadata.json work/artifact-signed/metadata.json
-          cp work/unsigned/result.json work/artifact-signed/result.json
-          python3 - "$ASSET_NAME" <<'PY'
-          import hashlib, json, sys
-          from pathlib import Path
-          asset = sys.argv[1]
-          meta_path = Path("work/artifact-signed/metadata.json")
-          meta = json.loads(meta_path.read_text())
-          h = hashlib.sha256()
-          with open(Path("work/artifact-signed") / asset, "rb") as fh:
-              for chunk in iter(lambda: fh.read(1 << 20), b""):
-                  h.update(chunk)
-          meta["signed_sha256"] = h.hexdigest()
-          meta_path.write_text(json.dumps(meta, indent=2) + "\n")
-          print("signed sha256:", meta["signed_sha256"])
-          PY
+          python3 scripts/morphe.py sign \
+            --app "${{ inputs.app_name }}" \
+            --unsigned work/unsigned/unsigned.apk \
+            --metadata work/unsigned/metadata.json \
+            --result work/unsigned/result.json \
+            --staging-dir work/artifact-signed
       - name: Upload signed artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -211,12 +180,6 @@ jobs:
         with:
           name: signed-${{ inputs.app_name }}
           path: work/signed
-      - name: Resolve signed APK path
-        run: |
-          set -euo pipefail
-          ASSET_NAME="$(jq -r '.asset_name' work/signed/metadata.json)"
-          echo "SIGNED_APK=work/signed/$ASSET_NAME" >> "$GITHUB_ENV"
-          echo "Signed APK: work/signed/$ASSET_NAME"
       - name: Compute week key for ClamAV DB cache
         id: date
         run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
@@ -228,21 +191,13 @@ jobs:
           restore-keys: |
             clamav-db-${{ runner.os }}-
       - name: ClamAV scan gate
-        id: clamav
         env:
           CLAMAV_DB_DIR: .cache/clamav
-        run: |
-          rc=0
-          python3 scripts/scan_clamav.py "$SIGNED_APK" config/scan-policy.json work/scan/clamav.json || rc=$?
-          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/morphe.py scan-clamav --dir work/signed --metadata work/signed/metadata.json --policy config/scan-policy.json --report work/scan/clamav.json
       - name: VirusTotal scan gate
-        id: vt
         env:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
-        run: |
-          rc=0
-          python3 scripts/scan_virustotal.py "$SIGNED_APK" config/scan-policy.json work/scan/virustotal.json || rc=$?
-          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/morphe.py scan-virustotal --dir work/signed --metadata work/signed/metadata.json --policy config/scan-policy.json --report work/scan/virustotal.json
       - name: Upload scan reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -251,24 +206,8 @@ jobs:
           path: work/scan/
           if-no-files-found: warn
           retention-days: 7
-      - name: Add scan summary
-        if: always()
-        run: |
-          {
-            echo "### Scan gate: ${{ inputs.app_name }}"
-            if [ -f work/scan/clamav.json ]; then
-              echo "- ClamAV: passed=$(jq -r '.passed' work/scan/clamav.json) blocking=$(jq -r '.summary.blocking // "n/a"' work/scan/clamav.json)"
-            fi
-            if [ -f work/scan/virustotal.json ]; then
-              echo "- VirusTotal: passed=$(jq -r '.passed' work/scan/virustotal.json) malicious=$(jq -r '.effective.malicious // "n/a"' work/scan/virustotal.json) suspicious=$(jq -r '.effective.suspicious // "n/a"' work/scan/virustotal.json) allowed=$(jq -r '.allowed | length' work/scan/virustotal.json)"
-            fi
-            echo
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: Enforce scan gate
-        if: steps.clamav.outputs.exit != '0' || steps.vt.outputs.exit != '0'
-        run: |
-          echo "::error::Scan gate failed for ${{ inputs.app_name }} - release blocked (ClamAV exit=${{ steps.clamav.outputs.exit }}, VT exit=${{ steps.vt.outputs.exit }})"
-          exit 1
+        run: python3 scripts/morphe.py enforce-scans --scan-dir work/scan
 
   release:
     name: release (${{ inputs.app_name }})
@@ -280,6 +219,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
       - name: Download signed artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -293,5 +235,4 @@ jobs:
       - name: Create release and prune old ones
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force }}
-        run: bash scripts/release.sh "${{ inputs.app_name }}"
+        run: python3 scripts/morphe.py release --app "${{ inputs.app_name }}" --signed-dir work/signed --scan-dir work/scan --force "${{ inputs.force }}"

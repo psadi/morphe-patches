@@ -53,16 +53,21 @@ config/
   manager-export.json  latest Morphe Manager settings export (no token)
   scan-policy.json     ClamAV/VirusTotal thresholds + allowlist
   expected-signatures.json  pinned vendor certificate SHA-256s per package
-  keystore-fingerprint.txt  pinned CI signing certificate SHA-256 (fill during setup)
   tools.json           pinned morphe-desktop jar/checksum + Android build-tools zip/checksum
 patches/<app>.json     options-file snapshots for review (CI regenerates per build)
-scripts/               pipeline scripts (download, verify, patch, sign, scan, release, ...)
+scripts/morphe.py      single Python CLI implementing the whole pipeline
 obtainium-config.json  one-tap import config for ObtainX
 ```
 
+All automation logic lives in **one Python utility** (`scripts/morphe.py`); the GitHub
+Actions workflows are thin YAML wrappers around its subcommands. A separate custom GitHub
+Action is not needed for this personal repo — `workflow_dispatch` + the reusable
+`app-build.yml` already call the utility, and a composite action would only add another
+indirection layer without removing the per-job secret isolation.
+
 ## Setup (one-time, ~10 minutes)
 
-### 1. Export the Morphe Manager keystore and commit its fingerprint
+### 1. Export the Morphe Manager keystore and compute its fingerprint
 
 In Morphe Manager on the phone: **Settings → Signing key → Export**. Save
 `Morphe.keystore` somewhere private. Never commit this file.
@@ -70,21 +75,27 @@ In Morphe Manager on the phone: **Settings → Signing key → Export**. Save
 From a machine with Java 21 installed and this repo checked out:
 
 ```bash
-bash scripts/print-keystore-fingerprint.sh /path/to/Morphe.keystore
+python3 scripts/morphe.py fingerprint /path/to/Morphe.keystore
 # prints a 64-hex SHA-256 fingerprint
 ```
 
-Put that fingerprint into `config/keystore-fingerprint.txt` (replace the placeholder line),
-commit and push. If you changed the Manager keystore alias/password, pass
-`KEY_ALIAS=... KEYSTORE_PASSWORD=... bash scripts/print-keystore-fingerprint.sh ...`.
+If you changed the Manager keystore alias/password, pass
+`KEY_ALIAS=... KEYSTORE_PASSWORD=... python3 scripts/morphe.py fingerprint ...`.
 
 Using the exported Manager keystore is what makes Android accept CI-built APKs as
 in-place updates over your currently installed patched apps. A different key would force
 uninstall/reinstall and lose app data.
 
-### 2. Add GitHub Actions secrets
+### 2. Add the repository variable and GitHub Actions secrets
 
-Repo → **Settings → Secrets and variables → Actions → New repository secret**:
+Repo → **Settings → Secrets and variables → Actions → Variables** → **New repository
+variable**:
+
+| Variable | Value |
+|---|---|
+| `KEYSTORE_CERT_SHA256` | the 64-hex fingerprint printed above (no colons) |
+
+Then, under **Secrets** → **New repository secret**:
 
 | Secret | Value |
 |---|---|
@@ -94,7 +105,9 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `KEY_ALIAS` | optional; only if not `Morphe` |
 | `KEY_PASSWORD` | optional; only if not `Morphe` |
 
-The keystore is only decoded in the `sign` job; the `patch` job runs with no secrets.
+The fingerprint is a public certificate digest, so a repository **variable** is enough
+(no commit needed). The keystore itself stays a secret and is only decoded in the isolated
+`sign` job; the `patch` job runs with no secrets.
 
 ### 3. First run
 
@@ -102,9 +115,9 @@ Actions → **Build patched APKs** → **Run workflow** → set `apps` to `reddi
 blank for all five), `force` off. Start with Reddit: it is the official bundle and a small
 92 MB build.
 
-The `preflight` job skips builds and warns until both secrets and the keystore
-fingerprint are configured (so the repo never silently publishes unsigned or unscanned
-APKs). Once setup is complete, a normal run:
+The `preflight` job skips builds and warns until both secrets and the
+`KEYSTORE_CERT_SHA256` repository variable are configured (so the repo never silently
+publishes unsigned or unscanned APKs). Once setup is complete, a normal run:
 
 - `patch`: resolves bundle + version, downloads/verifies stock, patches unsigned, asserts
   every selected patch was applied and package/version match.
@@ -136,7 +149,7 @@ reboots. ObtainX still auto-downloads and prompts if Shizuku is unavailable.
 
 - Cron runs at **05:17 and 17:17 UTC** daily; manual dispatch and pushes touching
   `config/**`, `patches/**`, or the build workflows also trigger builds.
-- For each app, `resolve-app.sh` resolves the latest stable bundle release and the
+- For each app, `morphe.py resolve` resolves the latest stable bundle release and the
   newest compatible stock version (`list-versions`, sorted numerically descending). If
   release tag `<app>-v<version>-m<bundleVersion>` already exists, the app is skipped
   (a cheap no-op for most cron runs).
@@ -181,57 +194,58 @@ allowlist if a legitimate engine false-positive appears, and re-run.
 3. Update `config/apps.json` selected lists:
 
    ```bash
-   python3 scripts/convert_manager_export.py --export config/manager-export.json --apps config/apps.json --out config/apps.json
+   python3 scripts/morphe.py convert-export --export config/manager-export.json --apps config/apps.json --out config/apps.json
    ```
 
 4. Optionally refresh the committed snapshots (needs `gh` + Java 21):
 
    ```bash
-   bash scripts/refresh-patches-snapshots.sh
+   python3 scripts/morphe.py refresh-snapshots
    ```
 
 5. Commit and push. A push touching `config/**` or `patches/**` triggers a build.
    CI always regenerates the effective options file from `config/apps.json` selected
    patches + the freshly resolved bundle, so stale `patches/*.json` snapshots never affect
    builds. If a selected patch no longer exists in a new bundle, the build fails loudly
-   (`filter_options.py`) instead of silently dropping it.
+   (`morphe.py build-options`) instead of silently dropping it.
 
 App metadata (APKMirror paths, package names, patched package names, `keeps_releases`)
-lives in `config/apps.json`. `scripts/convert_manager_export.py` only rewrites
+lives in `config/apps.json`. `morphe.py convert-export` only rewrites
 `selected_patches`.
 
 ## Local dry run
 
-Prereqs: Java 21, Python 3.12+ with `pip install -r requirements.txt`, `gh` authenticated,
-Android build-tools available (`ANDROID_TOOLS_DIR` or automatic download via
-`scripts/setup-android-tools.sh`), and for Discord's Cloudflare-protected page:
-`playwright install chromium`.
+Prereqs: Python 3.12+ with `pip install -r requirements.txt`, `gh` authenticated, Java 21,
+and Android build-tools (`python3 scripts/morphe.py setup-android-tools` uses the SDK or
+downloads a pinned copy). For Discord's Cloudflare-protected page:
+`playwright install chromium`. Signing/scanning secrets are only needed in CI, but every
+pipeline utility works locally:
 
 ```bash
 # Resolve latest bundle + target version (writes work/resolved.json + prints outputs)
-export PATH="$(dirname "$(readlink -f "$(command -v java)")"):$PATH"
-bash scripts/resolve-app.sh reddit false
+python3 scripts/morphe.py resolve --app reddit --force false
 
-# Optional: reuse a stock APK already downloaded/verified
-# cp your.apkm work/stock/reddit-<version>.apkm
+# Download/verify stock (or copy a verified APK to work/stock/reddit-<version>.apkm)
+python3 scripts/morphe.py download --app reddit --version <target_version>
 
-bash scripts/download-apk.sh reddit <target_version>
-java -jar work/tools/morphe-desktop.jar options-create \
-  --patches work/bundles/reddit/patches-*.mpp -f com.reddit.frontpage -o work/options-default.json
-python3 scripts/filter_options.py --default work/options-default.json --apps config/apps.json --app reddit --out work/options.json
-bash scripts/patch.sh --jar work/tools/morphe-desktop.jar --bundle work/bundles/reddit/patches-*.mpp \
-  --options work/options.json --stock work/stock/reddit-<target_version>.apkm \
+# Generate deterministic options + patch
+python3 scripts/morphe.py build-options --app reddit \
+  --bundle "work/bundles/reddit/patches-2.8.0.mpp" --out work/options.json
+python3 scripts/morphe.py patch \
+  --bundle "work/bundles/reddit/patches-2.8.0.mpp" --options work/options.json \
+  --stock "work/stock/reddit-<target_version>.apkm" \
   --out work/out/reddit-unsigned.apk --result work/out/result.json --tmp work/tmp
-python3 scripts/assert_patch.py --app reddit --apk work/out/reddit-unsigned.apk --result work/out/result.json \
+python3 scripts/morphe.py assert \
+  --app reddit --apk work/out/reddit-unsigned.apk --result work/out/result.json \
   --version <target_version> --bundle-version <bundle_version> --bundle-tag <bundle_tag> \
-  --source-repo MorpheApp/morphe-patches --stock work/stock/reddit-<target_version>.apkm \
-  --metadata-out work/release/metadata.json
+  --source-repo MorpheApp/morphe-patches --stock "work/stock/reddit-<target_version>.apkm" \
+  --staging-dir work/artifact-unsigned
 ```
 
 Signing and scanning are intentionally left to the CI jobs (they require the real
-secrets); for a local signing test generate a throwaway PKCS12 keystore with alias/password
-`Morphe` and temporarily point `config/keystore-fingerprint.txt` at its fingerprint, then
-restore the placeholder.
+secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BASE64` /
+`KEYSTORE_CERT_SHA256` and call `morphe.py sign`, `morphe.py scan-clamav`,
+`morphe.py scan-virustotal`, `morphe.py enforce-scans`.
 
 ## Security / trust notes
 
@@ -242,9 +256,9 @@ restore the placeholder.
 - **Pinned inputs:** Actions pinned by commit SHA; Morphe CLI jar and Android build-tools
   zip pinned by SHA-256 (`config/tools.json`); bundle source repos fixed in
   `config/apps.json`; stock APK/APKM vendor certs pinned in
-  `config/expected-signatures.json`; CI signing cert pinned in
-  `config/keystore-fingerprint.txt`.
-- **Signature verification is mandatory.** `verify_stock.py` rejects tampered,
+  `config/expected-signatures.json`; CI signing cert pinned in the
+  `KEYSTORE_CERT_SHA256` repository variable.
+- **Signature verification is mandatory.** `morphe.py download` rejects tampered,
   wrong-package, wrong-version, or attacker-re-signed downloads (APKPure/mirror history
   shows why this matters).
 - **Never commit** the keystore, its base64, or `work/` outputs. `.gitignore`
@@ -252,7 +266,8 @@ restore the placeholder.
 - If a third-party patch source repository is compromised or changes its signing key,
   Morphe CLI bundle signature verification fails the patch step; treat those failures as
   a stop signal.
-- Committing the fingerprint is safe (it is a public certificate digest, not a secret).
+- The certificate fingerprint is public information (a digest, not key material) and
+  lives in a repository variable; only the keystore and its passwords are secrets.
 - **Legal:** automated patching/signing does not grant redistribution rights for
   proprietary apps. This repo is public and hosts patched APKs; that carries takedown
   risk. It is intended for personal use with apps you already own/license. Keep the repo
@@ -264,12 +279,12 @@ restore the placeholder.
 - **Shizuku** must be running for silent installs; after reboot restart it (root-started
   survives reboot).
 - **ObtainX signature mismatch:** means the CI keystore cert differs from what is
-  currently installed. Confirm `config/keystore-fingerprint.txt` matches the exported
-  Manager keystore, and that the ObtainX entry uses the right package (GboardWu is
-  `dev.jason.com.google.android.inputmethod.latin`).
+  currently installed. Confirm the `KEYSTORE_CERT_SHA256` repository variable matches the
+  exported Manager keystore, and that the ObtainX entry uses the right package (GboardWu
+  is `dev.jason.com.google.android.inputmethod.latin`).
 - **APKMirror downloads:** curl_cffi handles most pages; Discord triggers Cloudflare and
   uses headless Chromium via Playwright (installed automatically only when a patch job
-  runs). If APKMirror changes markup, `apkmirror-dl.py` logs available rows and fails the
+  runs). If APKMirror changes markup, `morphe.py download` logs available rows and fails the
   app without blocking others (`fail-fast: false`).
 - **GboardWu:** builds the exact `18.8.3.1022711984-release-arm64-v8a` from the bundle's
   compatibility list with the "Android 12L+" APKM variant; stock version, ABI, package
@@ -284,7 +299,7 @@ restore the placeholder.
   artifact if a build fails and adjust `config/scan-policy.json` only for trusted labels.
 - **ClamAV DB freshclam errors:** check the scan job log; DB is cached under
   `.cache/clamav` with weekly cache keys; apt installs ClamAV on the runner each scan.
-- **No selected patch in bundle:** `filter_options.py` fails the app with the list of
+- **No selected patch in bundle:** `morphe.py build-options` fails the app with the list of
   missing patch names. Re-export your Manager selections after a patch source renames
   patches.
 - **APKMirror version naming:** target versions come from the bundle's `list-versions`;

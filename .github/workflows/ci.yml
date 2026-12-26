@@ -17,23 +17,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Python syntax check
-        run: python3 -m py_compile scripts/*.py
-      - name: Validate JSON and config
-        run: |
-          set -euo pipefail
-          for f in config/*.json obtainium-config.json; do jq empty "$f"; done
-          python3 scripts/validate_config.py
-      - name: Check Manager export converter round-trips current apps.json
-        run: |
-          set -euo pipefail
-          python3 scripts/convert_manager_export.py --export config/manager-export.json --apps config/apps.json --out /tmp/apps-converted.json
-          diff -u config/apps.json /tmp/apps-converted.json
-      - name: Check Obtainium config is up to date
-        run: |
-          set -euo pipefail
-          python3 scripts/gen_obtainium_config.py --apps config/apps.json --repo psadi/morphe-patches --out /tmp/obtainium-config.json
-          diff -u obtainium-config.json /tmp/obtainium-config.json
-      - name: Shell syntax check
-        run: bash -n scripts/*.sh
-      - name: ShellCheck
-        run: shellcheck scripts/*.sh
+        run: python3 -m py_compile scripts/morphe.py
+      - name: Validate configs and derived files
+        run: python3 scripts/morphe.py validate-config
