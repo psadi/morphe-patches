@@ -1,0 +1,29 @@
+{
+  "max_malicious": 0,
+  "max_suspicious": 3,
+  "fail_on_named_threat": true,
+  "fail_closed_on_scan_error": true,
+  "named_threat_regex": "(?i)(trojan|banker|spyware|spyagent|dropper|joker|stealer|ransom|backdoor|smsfraud|sms[._ -]?fraud|\\brat\\b)",
+  "allow": [
+    {
+      "engine": "BitDefenderFalx",
+      "label_regex": "(?i)riskware\\.repack"
+    },
+    {
+      "engine": "Google",
+      "category": "suspicious"
+    },
+    {
+      "engine": "Google",
+      "label_regex": "(?i)^detected$"
+    },
+    {
+      "engine": "Ikarus",
+      "label_regex": "(?i)^trojan-dropper\\.androidos\\.agent$"
+    },
+    {
+      "label_regex": "(?i)^(pua|riskware|hacktool)([.\\s:_-]|$)"
+    }
+  ],
+  "clamav_allow": []
+}

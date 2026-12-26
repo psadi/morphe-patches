@@ -1,0 +1,112 @@
+name: Build patched APKs
+
+on:
+  schedule:
+    # Twice daily at off-peak UTC
+    - cron: '17 5,17 * * *'
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'Comma-separated app names to build (blank = all configured apps)'
+        required: false
+        type: string
+        default: ''
+      force:
+        description: 'Rebuild and replace existing releases even if the tag already exists'
+        required: false
+        type: boolean
+        default: false
+  push:
+    paths:
+      - 'config/**'
+      - 'patches/**'
+      - '.github/workflows/build.yml'
+      - '.github/workflows/app-build.yml'
+
+concurrency:
+  group: morphe-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    name: plan app matrix
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      has_apps: ${{ steps.matrix.outputs.has_apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build app matrix
+        id: matrix
+        env:
+          APPS_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.apps || '' }}
+        run: |
+          set -euo pipefail
+          all="$(jq -r '.[].name' config/apps.json | jq -R . | jq -s .)"
+          if [ -n "${APPS_INPUT// /}" ]; then
+            requested="$(printf '%s' "$APPS_INPUT" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' || true)"
+            matrix="[]"
+            while IFS= read -r app; do
+              [ -n "$app" ] || continue
+              echo "$all" | jq -e --arg a "$app" 'index($a) != null' >/dev/null || {
+                echo "::error::Unknown app '$app' requested. Configured apps: $(echo "$all" | jq -r 'join(", ")')"
+                exit 1
+              }
+              matrix="$(echo "$matrix" | jq --arg a "$app" '. + [$a]')"
+            done <<< "$requested"
+          else
+            matrix="$all"
+          fi
+          count="$(echo "$matrix" | jq 'length')"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          if [ "$count" -gt 0 ]; then echo "has_apps=true" >> "$GITHUB_OUTPUT"; else echo "has_apps=false" >> "$GITHUB_OUTPUT"; fi
+          echo "Apps: $matrix"
+
+  preflight:
+    name: preflight setup check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check secrets and keystore fingerprint
+        id: check
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "${KEYSTORE_BASE64:-}" ] || missing="$missing KEYSTORE_BASE64"
+          [ -n "${VT_API_KEY:-}" ] || missing="$missing VT_API_KEY"
+          fp="$(grep -vE '^[[:space:]]*(#|$)' config/keystore-fingerprint.txt | head -n1 | tr -d ' :' | tr '[:upper:]' '[:lower:]' || true)"
+          if ! printf '%s' "$fp" | grep -qE '^[0-9a-f]{64}$'; then
+            missing="$missing config/keystore-fingerprint.txt"
+          fi
+          if [ -n "$missing" ]; then
+            echo "::warning title=Setup incomplete::Missing setup:$missing. Add the secrets and commit the keystore fingerprint (see README.md), then re-run. Builds are skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  apps:
+    name: build ${{ matrix.app }}
+    needs: [plan, preflight]
+    if: needs.plan.outputs.has_apps == 'true' && needs.preflight.outputs.ready == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/app-build.yml
+    with:
+      app_name: ${{ matrix.app }}
+      force: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
+    secrets: inherit

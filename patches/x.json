@@ -1,0 +1,426 @@
+[
+  {
+    "meta": {
+      "created_at": "2026-12-26T17:36:40.588111376Z",
+      "source": "patches-3.13.0.mpp",
+      "sha256": "162c39958cc8fe30ad39ccacf3192f62489a887837d67f051947589f341edbdb"
+    },
+    "patches": {
+      "NewX: Remove ads": {
+        "enabled": true
+      },
+      "NewX: Disable blur effects": {
+        "enabled": true
+      },
+      "NewX: Client-side bookmark folders": {
+        "enabled": true
+      },
+      "NewX: Restore Twitter branding": {
+        "enabled": false
+      },
+      "NewX: Browse tweet object": {
+        "enabled": false
+      },
+      "NewX: Open canonical URLs": {
+        "enabled": true
+      },
+      "NewX: Clone": {
+        "enabled": false,
+        "options": {
+          "packageName": "com.twitter.android.piko",
+          "appName": "X Piko"
+        }
+      },
+      "NewX: Crash logs": {
+        "enabled": true
+      },
+      "NewX: Custom font": {
+        "enabled": true
+      },
+      "NewX: Custom sharing domain": {
+        "enabled": true
+      },
+      "NewX: Permanent share links": {
+        "enabled": true
+      },
+      "NewX: Remove share tracking parameters": {
+        "enabled": true
+      },
+      "NewX: Customize drawer items": {
+        "enabled": true
+      },
+      "NewX: Theme": {
+        "enabled": true
+      },
+      "NewX: Feature switch overrides": {
+        "enabled": true
+      },
+      "NewX: Enable quality-of-life feature flags": {
+        "enabled": true
+      },
+      "NewX: Customize inline actions": {
+        "enabled": true
+      },
+      "NewX: Inline download button": {
+        "enabled": true
+      },
+      "NewX: Redirect downloads to chosen folder": {
+        "enabled": true
+      },
+      "NewX: Customize media menu items": {
+        "enabled": true
+      },
+      "NewX: Set default media tab": {
+        "enabled": true
+      },
+      "NewX: Gallery profile Photos tab": {
+        "enabled": true
+      },
+      "NewX: Customize navigation bar": {
+        "enabled": true
+      },
+      "NewX: Hide post author actions": {
+        "enabled": true
+      },
+      "NewX: Hide post reply bar": {
+        "enabled": true
+      },
+      "NewX: Customize post menu items": {
+        "enabled": true
+      },
+      "NewX: Hide profile Grok button": {
+        "enabled": true
+      },
+      "NewX: Set default profile post sorting": {
+        "enabled": true
+      },
+      "NewX: Customize profile tabs": {
+        "enabled": true
+      },
+      "NewX: Set default reply sorting": {
+        "enabled": true
+      },
+      "NewX: Server error logging": {
+        "enabled": false
+      },
+      "NewX: Native text selection menu": {
+        "enabled": true
+      },
+      "NewX: Disable video player scrolling": {
+        "enabled": true
+      },
+      "NewX: Hide premium upsell": {
+        "enabled": true
+      },
+      "NewX: Unlock color customization": {
+        "enabled": true
+      },
+      "NewX: Unlock downloads": {
+        "enabled": true
+      },
+      "NewX: Customize timeline tabs": {
+        "enabled": true
+      },
+      "NewX: Disable automatic timeline refresh": {
+        "enabled": true
+      },
+      "NewX: Filter For You by topic": {
+        "enabled": true
+      },
+      "NewX: Hide AI-generated posts": {
+        "enabled": true
+      },
+      "NewX: Hide Discover more": {
+        "enabled": true
+      },
+      "NewX: Hide compose button": {
+        "enabled": true
+      },
+      "NewX: Hide new posts pill": {
+        "enabled": true
+      },
+      "NewX: Hide post dividers": {
+        "enabled": false
+      },
+      "NewX: Hide Spaces bar": {
+        "enabled": true
+      },
+      "NewX: Hide timeline tabs bar": {
+        "enabled": true
+      },
+      "NewX: Hide Videos for you": {
+        "enabled": true
+      },
+      "NewX: Hide who to follow": {
+        "enabled": true
+      },
+      "NewX: Restore pinned home tab": {
+        "enabled": true
+      },
+      "NewX: Restore timeline position": {
+        "enabled": true
+      },
+      "NewX: Show poll results": {
+        "enabled": true
+      },
+      "NewX: Show sensitive media": {
+        "enabled": true
+      },
+      "NewX: Hide posts by verified account type": {
+        "enabled": true
+      },
+      "NewX: Filter posts by keyword": {
+        "enabled": true
+      },
+      "NewX: Translator": {
+        "enabled": true
+      },
+      "Remove Ads": {
+        "enabled": false
+      },
+      "Hide recommendation items": {
+        "enabled": false
+      },
+      "Disable chirp font": {
+        "enabled": false
+      },
+      "Hide bookmark icon in timeline": {
+        "enabled": false
+      },
+      "Hide FAB Menu Buttons": {
+        "enabled": false
+      },
+      "Hide immersive player": {
+        "enabled": false
+      },
+      "Remove view count": {
+        "enabled": false
+      },
+      "Restore legacy follower lists": {
+        "enabled": false
+      },
+      "Hook feature flag": {
+        "enabled": false
+      },
+      "Custom download folder": {
+        "enabled": false
+      },
+      "Add ability to copy media link": {
+        "enabled": false
+      },
+      "Clear tracking params": {
+        "enabled": false
+      },
+      "Handle custom twitter links": {
+        "enabled": false,
+        "options": {
+          "customLinkHosts": [
+            "vxtwitter.com",
+            "fixvx.com",
+            "fxtwitter.com",
+            "fixupx.com",
+            "twittpr.com",
+            "xcancel.com"
+          ],
+          "unofficialInstanceLinks": false
+        }
+      },
+      "Custom sharing domain": {
+        "enabled": false
+      },
+      "Legacy share links": {
+        "enabled": false
+      },
+      "No shortened URL": {
+        "enabled": false
+      },
+      "Log server response": {
+        "enabled": false
+      },
+      "Change app icon": {
+        "enabled": false
+      },
+      "Block redirecting to X Lite": {
+        "enabled": false
+      },
+      "Block update screen": {
+        "enabled": false
+      },
+      "Bring back twitter": {
+        "enabled": false
+      },
+      "Spoof client version": {
+        "enabled": false,
+        "options": {
+          "spoofedVersion": "12.44.0-prod.01",
+          "spoofedVersionCode": 312440001
+        }
+      },
+      "Customize explore tabs": {
+        "enabled": false
+      },
+      "Custom emoji font": {
+        "enabled": false
+      },
+      "Custom font": {
+        "enabled": false
+      },
+      "Customize Inline action Bar items": {
+        "enabled": false
+      },
+      "Customize Navigation Bar items": {
+        "enabled": false
+      },
+      "Customize notification tabs": {
+        "enabled": false
+      },
+      "Customise post font size": {
+        "enabled": false
+      },
+      "Customize profile tabs": {
+        "enabled": false
+      },
+      "Customize default reply sorting": {
+        "enabled": false
+      },
+      "Customize search tab items": {
+        "enabled": false
+      },
+      "Customize side bar items": {
+        "enabled": false
+      },
+      "Customize timeline top bar": {
+        "enabled": false
+      },
+      "Customize search suggestions": {
+        "enabled": false
+      },
+      "Dynamic color": {
+        "enabled": false
+      },
+      "Hide FAB": {
+        "enabled": false
+      },
+      "Fix 20 photos support": {
+        "enabled": false
+      },
+      "Import/Export login token": {
+        "enabled": false
+      },
+      "More information on profile": {
+        "enabled": false
+      },
+      "Hide Recommended Users": {
+        "enabled": false
+      },
+      "Round off numbers": {
+        "enabled": false
+      },
+      "Pause search suggestions": {
+        "enabled": false
+      },
+      "Remove search suggestions": {
+        "enabled": false
+      },
+      "Selectable Text": {
+        "enabled": false
+      },
+      "Enable debug menu for posts": {
+        "enabled": false
+      },
+      "Support external downloader": {
+        "enabled": false
+      },
+      "Native downloader": {
+        "enabled": false
+      },
+      "Native reader mode": {
+        "enabled": false
+      },
+      "Share Tweet as Image": {
+        "enabled": false
+      },
+      "Custom share menu": {
+        "enabled": false
+      },
+      "Native translator": {
+        "enabled": false
+      },
+      "Show changelogs": {
+        "enabled": false
+      },
+      "Enable PiP mode automatically": {
+        "enabled": false
+      },
+      "Enable Undo Posts": {
+        "enabled": false
+      },
+      "Download patch": {
+        "enabled": false
+      },
+      "Hide Banner": {
+        "enabled": false
+      },
+      "Delete from database": {
+        "enabled": false
+      },
+      "Disable auto timeline scroll on launch": {
+        "enabled": false
+      },
+      "Control video auto scroll": {
+        "enabled": false
+      },
+      "Enable force HD videos": {
+        "enabled": false
+      },
+      "Hide community badges": {
+        "enabled": false
+      },
+      "Hide hidden replies": {
+        "enabled": false
+      },
+      "Hide badges from navigation bar icons": {
+        "enabled": false
+      },
+      "Hide nudge button": {
+        "enabled": false
+      },
+      "Hide post metrics": {
+        "enabled": false
+      },
+      "Hide followed by context": {
+        "enabled": false
+      },
+      "Hide Live Threads": {
+        "enabled": false
+      },
+      "Remove premium upsell": {
+        "enabled": false
+      },
+      "Show sensitive media": {
+        "enabled": false
+      },
+      "Show post source label": {
+        "enabled": false
+      },
+      "Show poll results": {
+        "enabled": false
+      },
+      "Force enable translate": {
+        "enabled": false
+      },
+      "Hide Community Notes": {
+        "enabled": false
+      },
+      "Hide promote button": {
+        "enabled": false
+      },
+      "Disable Play Store updates": {
+        "enabled": true
+      },
+      "Export all activities": {
+        "enabled": false
+      }
+    }
+  }
+]

@@ -1,0 +1,28 @@
+name: Weekly keepalive
+
+# GitHub disables scheduled workflows after 60 days with no repository activity,
+# even when cron runs succeed. An empty commit each week resets that timer.
+# Commits made with GITHUB_TOKEN do not trigger other workflows.
+
+on:
+  schedule:
+    - cron: '43 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Commit keepalive
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            git commit --allow-empty -m "chore: workflow keepalive"
+            git push
+          fi

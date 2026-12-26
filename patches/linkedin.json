@@ -1,0 +1,173 @@
+[
+  {
+    "meta": {
+      "created_at": "2026-12-26T17:36:34.922569115Z",
+      "source": "patches-2.35.1.mpp",
+      "sha256": "fbfae3df0cd724930e180fee2bc79e4316947ff36adac31be24eb45d9a73ab62"
+    },
+    "patches": {
+      "Hide ads": {
+        "enabled": true
+      },
+      "Download media": {
+        "enabled": true
+      },
+      "Copy text": {
+        "enabled": true
+      },
+      "Disable double-tap like": {
+        "enabled": true
+      },
+      "Hide suggested posts": {
+        "enabled": true
+      },
+      "Hide promoted jobs": {
+        "enabled": true
+      },
+      "Expand posts": {
+        "enabled": true
+      },
+      "Muted words": {
+        "enabled": true
+      },
+      "Muted authors": {
+        "enabled": true
+      },
+      "Hide celebration posts": {
+        "enabled": true
+      },
+      "Hide job posts": {
+        "enabled": true
+      },
+      "Hide network activity": {
+        "enabled": true
+      },
+      "Hide video posts": {
+        "enabled": true
+      },
+      "Hide \"Recommended for you\"": {
+        "enabled": true
+      },
+      "Hide puzzle games": {
+        "enabled": true
+      },
+      "Hide the \"New posts\" button": {
+        "enabled": true
+      },
+      "Hide \"Show translation\"": {
+        "enabled": true
+      },
+      "Hide engagement counts": {
+        "enabled": true
+      },
+      "Hide Follow and Connect": {
+        "enabled": true
+      },
+      "Hide connection degree": {
+        "enabled": true
+      },
+      "Show exact post time": {
+        "enabled": true
+      },
+      "Most recent comments first": {
+        "enabled": true
+      },
+      "Hide Premium upsells": {
+        "enabled": true
+      },
+      "Keep feed on reopen": {
+        "enabled": true
+      },
+      "Disable screenshot share sheet": {
+        "enabled": true
+      },
+      "Show video time": {
+        "enabled": true
+      },
+      "Auto-scroll videos": {
+        "enabled": true
+      },
+      "Tap to hide controls in viewers": {
+        "enabled": true
+      },
+      "Add to Google Wallet": {
+        "enabled": false
+      },
+      "Open links directly": {
+        "enabled": true
+      },
+      "Expand lnkd.in links": {
+        "enabled": true
+      },
+      "Sanitize share links": {
+        "enabled": true
+      },
+      "Ghost mode": {
+        "enabled": true
+      },
+      "Mark as read when you reply": {
+        "enabled": true
+      },
+      "Hide sponsored messages": {
+        "enabled": true
+      },
+      "GmsCore support": {
+        "enabled": true
+      },
+      "Hide top bar buttons": {
+        "enabled": true
+      },
+      "Material icons in the navigation bar": {
+        "enabled": true
+      },
+      "More tab": {
+        "enabled": true
+      },
+      "Puzzle games shortcut": {
+        "enabled": true
+      },
+      "Show More tab items in profile menu": {
+        "enabled": true
+      },
+      "Glass navigation bar": {
+        "enabled": true
+      },
+      "Hide tab labels": {
+        "enabled": true
+      },
+      "Hide notification badges": {
+        "enabled": true
+      },
+      "Swipe between tabs": {
+        "enabled": true
+      },
+      "Always show navigation bar": {
+        "enabled": true
+      },
+      "Navigation bar": {
+        "enabled": true
+      },
+      "Dark app icon": {
+        "enabled": true
+      },
+      "Material You": {
+        "enabled": true
+      },
+      "Hide gaps and dividers": {
+        "enabled": true
+      },
+      "Pitch black": {
+        "enabled": true
+      },
+      "Anonymous profile viewing": {
+        "enabled": true
+      },
+      "Block device fingerprinting": {
+        "enabled": true
+      },
+      "Disable analytics": {
+        "enabled": true
+      }
+    }
+  }
+]

@@ -1,0 +1,21 @@
+# Local build/runtime output
+work/
+.cache/
+.tools/
+.venv/
+__pycache__/
+*.pyc
+.keepalive
+
+# Never commit signing material
+*.keystore
+*.p12
+*.jks
+*.pfx
+*.b64
+.env
+
+# Test artifacts
+build/
+out/
+release-assets/

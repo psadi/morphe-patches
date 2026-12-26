@@ -1,0 +1,12 @@
+{
+  "morphe_desktop": {
+    "version": "2.8.0",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar",
+    "sha256": "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0"
+  },
+  "android_build_tools": {
+    "version": "37.0",
+    "url": "https://dl.google.com/android/repository/build-tools_r37_linux.zip",
+    "sha256": "01af179347cbcd9c208b7f8171f7b21f6dd1d2f85bcd15e88caa51d5d7b86060"
+  }
+}

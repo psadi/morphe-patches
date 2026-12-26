@@ -1,0 +1,156 @@
+[
+  {
+    "meta": {
+      "created_at": "2026-12-26T17:36:38.512901673Z",
+      "source": "patches-5.2.0.mpp",
+      "sha256": "485762e0bda4d5dbfc93cac861282d0e080a2ec5939e1b206367ae6a59d74894"
+    },
+    "patches": {
+      "Dictionaries & Predictions": {
+        "enabled": true
+      },
+      "Emoji Kitchen Browse": {
+        "enabled": true
+      },
+      "Show All Emoji": {
+        "enabled": false
+      },
+      "Keypress Vibration Intensity Control": {
+        "enabled": true
+      },
+      "Zhuyin Slide Input": {
+        "enabled": true
+      },
+      "English QWERTY Up-Flick Uppercase": {
+        "enabled": true
+      },
+      "Hide Long-Press Accents": {
+        "enabled": true
+      },
+      "Long-Press Editing Shortcuts": {
+        "enabled": true
+      },
+      "G Logo on Spacebar": {
+        "enabled": true
+      },
+      "Incognito Mode Toggle": {
+        "enabled": true
+      },
+      "Toolbar Editing Buttons": {
+        "enabled": true
+      },
+      "Floating Web Search": {
+        "enabled": true
+      },
+      "Simple Calculator": {
+        "enabled": true
+      },
+      "Swipe Down to Dismiss Keyboard": {
+        "enabled": true
+      },
+      "Shift + Backspace Forward Delete": {
+        "enabled": true
+      },
+      "Advanced Voice Typing": {
+        "enabled": true
+      },
+      "Use Bluetooth Microphone": {
+        "enabled": true
+      },
+      "Enable cursor trackpad mode": {
+        "enabled": true
+      },
+      "Enable split keyboard": {
+        "enabled": true
+      },
+      "Enable accessibility layout": {
+        "enabled": true
+      },
+      "Rounded Keyboard Panel": {
+        "enabled": true
+      },
+      "Frosted Glass": {
+        "enabled": true
+      },
+      "Top Toolbar Item Count": {
+        "enabled": true
+      },
+      "Close Proactive Suggestions": {
+        "enabled": true
+      },
+      "Custom Theme": {
+        "enabled": true
+      },
+      "Zhuyin Quick Traditional/Simplified Toggle": {
+        "enabled": true
+      },
+      "Custom Symbols": {
+        "enabled": true
+      },
+      "Snippets & Scripts": {
+        "enabled": true
+      },
+      "Second Toolbar Row": {
+        "enabled": true
+      },
+      "Developer options": {
+        "enabled": true
+      },
+      "Backup & Restore": {
+        "enabled": true
+      },
+      "Emojis, stickers & GIFs Tab Order": {
+        "enabled": true
+      },
+      "Clipboard Enhancements": {
+        "enabled": true
+      },
+      "Clipboard Custom Character Limit": {
+        "enabled": true
+      },
+      "Web Clipboard": {
+        "enabled": true
+      },
+      "FTP Server": {
+        "enabled": true
+      },
+      "Enable Inline Autofill Suggestions": {
+        "enabled": true
+      },
+      "Grammar Checker": {
+        "enabled": true
+      },
+      "Inline Suggestions": {
+        "enabled": true
+      },
+      "Key Shape Selection": {
+        "enabled": true
+      },
+      "AI Writing Tools": {
+        "enabled": true
+      },
+      "Enable OCR / Scan Text": {
+        "enabled": true
+      },
+      "Settings Homepage Override": {
+        "enabled": true
+      },
+      "Latin Globe Key Ignore Interval": {
+        "enabled": true
+      },
+      "Zhuyin Bottom Row Key Sizes": {
+        "enabled": true
+      },
+      "Package Rename": {
+        "enabled": true,
+        "options": {
+          "app_display_name": "GboardWu",
+          "package_name": "dev.jason.com.google.android.inputmethod.latin"
+        }
+      },
+      "Add Gboard Signature Bypass": {
+        "enabled": true
+      }
+    }
+  }
+]

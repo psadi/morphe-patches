@@ -1,0 +1,676 @@
+[
+  {
+    "meta": {
+      "created_at": "2026-12-26T17:36:36.570124027Z",
+      "source": "patches-0.0.14.mpp",
+      "sha256": "ccef453e220604641c2ff84874f7a9d923a4835bcb35f52bc225bbc4a8ed36d5"
+    },
+    "patches": {
+      "Custom branding": {
+        "enabled": false,
+        "options": {
+          "appName": "Bettercord",
+          "packageName": "com.discord.bettercord",
+          "iconBackground": null,
+          "appIcon": null,
+          "iconFraming": "inset",
+          "notificationColor": null
+        }
+      },
+      "Disable Play Store updates": {
+        "enabled": true,
+        "options": {
+          "versionCode": "2147483647"
+        }
+      },
+      "Complete Quests automatically": {
+        "enabled": false
+      },
+      "Bettercord settings": {
+        "enabled": true
+      },
+      "Show file sizes when attaching": {
+        "enabled": true
+      },
+      "Anonymous file names": {
+        "enabled": false
+      },
+      "Show owner and mod tags": {
+        "enabled": false
+      },
+      "Alert when you're removed": {
+        "enabled": false
+      },
+      "Load full-quality images": {
+        "enabled": false
+      },
+      "Always trust links and files": {
+        "enabled": false
+      },
+      "Skip pin confirmation": {
+        "enabled": false
+      },
+      "Tap mentions to open profiles": {
+        "enabled": false
+      },
+      "Expand the message bar": {
+        "enabled": false
+      },
+      "Leave group DMs silently": {
+        "enabled": false
+      },
+      "Edit without \"(edited)\"": {
+        "enabled": false
+      },
+      "Delete without a trace": {
+        "enabled": false
+      },
+      "Edit messages on this phone": {
+        "enabled": false
+      },
+      "HypeSquad house": {
+        "enabled": false
+      },
+      "Custom idle time": {
+        "enabled": false
+      },
+      "Mutual group DMs": {
+        "enabled": false
+      },
+      "Fast delete channels": {
+        "enabled": false
+      },
+      "Pause invites": {
+        "enabled": false
+      },
+      "Platform & device spoof": {
+        "enabled": false
+      },
+      "Preview servers without joining": {
+        "enabled": false
+      },
+      "Reply without pinging": {
+        "enabled": false
+      },
+      "View raw data": {
+        "enabled": true
+      },
+      "Show timeout duration": {
+        "enabled": false
+      },
+      "Download voice messages": {
+        "enabled": true
+      },
+      "Clone emojis and stickers": {
+        "enabled": false
+      },
+      "Banners in Do Not Disturb": {
+        "enabled": false
+      },
+      "Full-screen chat in landscape": {
+        "enabled": false
+      },
+      "Clean tracking links": {
+        "enabled": true
+      },
+      "Hide Nitro and Shop upsells": {
+        "enabled": true
+      },
+      "Local message bookmarks": {
+        "enabled": false
+      },
+      "Selective copy and quote": {
+        "enabled": true
+      },
+      "Confirm before calling": {
+        "enabled": false
+      },
+      "Send silent messages": {
+        "enabled": false
+      },
+      "Exact message timestamps": {
+        "enabled": false
+      },
+      "Bypass NSFW and spoiler gates": {
+        "enabled": false
+      },
+      "Quick text transforms": {
+        "enabled": false
+      },
+      "Hide profile cosmetics": {
+        "enabled": false
+      },
+      "Save avatars and server icons": {
+        "enabled": true
+      },
+      "Role info and member viewer": {
+        "enabled": false
+      },
+      "Reduce chat animations": {
+        "enabled": false
+      },
+      "Always open links externally": {
+        "enabled": false
+      },
+      "Unlock 1080p/60fps streaming": {
+        "enabled": true
+      },
+      "Unlock Spotify free features": {
+        "enabled": false
+      },
+      "Prevent voice note cancel": {
+        "enabled": false
+      },
+      "Unlock soundboard sounds": {
+        "enabled": true
+      },
+      "Detailed message reactors": {
+        "enabled": true
+      },
+      "Bypass client slowmode lock": {
+        "enabled": false
+      },
+      "Full typing usernames": {
+        "enabled": false
+      },
+      "Hide system messages": {
+        "enabled": false
+      },
+      "Skip block/ignore confirmation": {
+        "enabled": false
+      },
+      "Skip server onboarding": {
+        "enabled": false
+      },
+      "Enhanced Developer Mode": {
+        "enabled": true
+      },
+      "Freeze animated stickers": {
+        "enabled": false
+      },
+      "Performance & Speed Booster": {
+        "enabled": true
+      },
+      "Pin DMs to top": {
+        "enabled": false
+      },
+      "Account & server creation dates": {
+        "enabled": true
+      },
+      "Copy bot & webhook embeds": {
+        "enabled": true
+      },
+      "Reveal masked links": {
+        "enabled": true
+      },
+      "Confirm before reacting": {
+        "enabled": false
+      },
+      "Local keyword highlights": {
+        "enabled": false
+      },
+      "Clean chat input buttons": {
+        "enabled": false
+      },
+      "Direct friend invite links": {
+        "enabled": false
+      },
+      "Quote & forward anywhere": {
+        "enabled": false
+      },
+      "Copy profile info & connections": {
+        "enabled": false
+      },
+      "Unfriend & request guard": {
+        "enabled": false
+      },
+      "Show me your name": {
+        "enabled": false
+      },
+      "Permissions viewer": {
+        "enabled": false
+      },
+      "Reverse image search": {
+        "enabled": false
+      },
+      "Live voice call timer": {
+        "enabled": false
+      },
+      "Server member & online count": {
+        "enabled": false
+      },
+      "Voice channel status editor": {
+        "enabled": false
+      },
+      "Open Spotify links in app": {
+        "enabled": false
+      },
+      "Startup & memory profiler": {
+        "enabled": false
+      },
+      "Copy profile bios": {
+        "enabled": true
+      },
+      "Clean channel names": {
+        "enabled": false
+      },
+      "Favourite any image or video": {
+        "enabled": true
+      },
+      "Send Nitro stickers and emojis as links": {
+        "enabled": true
+      },
+      "Send audio as voice messages": {
+        "enabled": false
+      },
+      "Compress big files": {
+        "enabled": true
+      },
+      "Hide typing indicator": {
+        "enabled": true
+      },
+      "Fake deafen": {
+        "enabled": false
+      },
+      "Skip delete confirmation": {
+        "enabled": false
+      },
+      "Keep deleted messages": {
+        "enabled": true
+      },
+      "Jump to first message": {
+        "enabled": true
+      },
+      "Show hidden channels": {
+        "enabled": true
+      },
+      "Pastel name colors": {
+        "enabled": false
+      },
+      "Show device indicators": {
+        "enabled": false
+      },
+      "User and server reviews": {
+        "enabled": false
+      },
+      "Read all button": {
+        "enabled": false
+      },
+      "Server info": {
+        "enabled": false
+      },
+      "Edit servers locally": {
+        "enabled": false
+      },
+      "Use your phone's font": {
+        "enabled": false
+      },
+      "Use your phone's emojis": {
+        "enabled": false
+      },
+      "Double-tap to reply": {
+        "enabled": false
+      },
+      "Remove anything": {
+        "enabled": false
+      },
+      "Fix unknown mentions": {
+        "enabled": false
+      },
+      "Bettercord button on profile bar": {
+        "enabled": true
+      },
+      "Bring back Tenor GIFs": {
+        "enabled": true
+      },
+      "Fix link previews": {
+        "enabled": true
+      },
+      "Send long messages": {
+        "enabled": false
+      },
+      "Translate messages": {
+        "enabled": false
+      },
+      "User activity notifications": {
+        "enabled": false
+      },
+      "Account switcher": {
+        "enabled": false
+      },
+      "Unlock app icons": {
+        "enabled": true
+      },
+      "Unlock Nitro themes": {
+        "enabled": true
+      },
+      "Custom themes": {
+        "enabled": true
+      },
+      "Icon packs": {
+        "enabled": false
+      },
+      "Message highlights": {
+        "enabled": false
+      },
+      "Complete badges automatically": {
+        "enabled": false
+      },
+      "Material You colors": {
+        "enabled": false
+      },
+      "Hide blocked or ignored messages": {
+        "enabled": false
+      },
+      "Unlock Discord experiments": {
+        "enabled": true
+      },
+      "Bulk delete messages": {
+        "enabled": false
+      },
+      "Voice channel options": {
+        "enabled": false
+      },
+      "Listen along": {
+        "enabled": false
+      },
+      "Custom Rich Presence": {
+        "enabled": false
+      },
+      "Quick text macros & timestamps": {
+        "enabled": false
+      },
+      "Auto-mute / deafen on voice join": {
+        "enabled": false
+      },
+      "Voice channel join & leave alerts": {
+        "enabled": false
+      },
+      "Force Krisp fullband noise cancellation": {
+        "enabled": false
+      },
+      "Custom in-app branding": {
+        "enabled": false
+      },
+      "Custom status presets": {
+        "enabled": false
+      },
+      "Keep screen awake in calls": {
+        "enabled": false
+      },
+      "Auto-mute new servers": {
+        "enabled": true
+      },
+      "Translate outgoing messages": {
+        "enabled": false
+      },
+      "Save emojis & stickers": {
+        "enabled": true
+      },
+      "Copy Spotify track & cover art": {
+        "enabled": false
+      },
+      "Always expand profile bios": {
+        "enabled": false
+      },
+      "Auto-spoiler media uploads": {
+        "enabled": false
+      },
+      "Personal note badges": {
+        "enabled": false
+      },
+      "Recent channels & DMs switcher": {
+        "enabled": true
+      },
+      "Call connect & join vibration": {
+        "enabled": false
+      },
+      "Live character counter": {
+        "enabled": true
+      },
+      "Persistent message drafts": {
+        "enabled": true
+      },
+      "Quick privacy toggles": {
+        "enabled": true
+      },
+      "Pitch-black AMOLED theme": {
+        "enabled": true
+      },
+      "Scheduled quiet hours": {
+        "enabled": false
+      },
+      "Share message as quote": {
+        "enabled": true
+      },
+      "Voice volume boost (up to 400%)": {
+        "enabled": true
+      },
+      "Voice call sleep timer": {
+        "enabled": true
+      },
+      "Copy code blocks": {
+        "enabled": true
+      },
+      "Preview Discord message links": {
+        "enabled": true
+      },
+      "Pinned favorite channels": {
+        "enabled": true
+      },
+      "Browse & save server emojis": {
+        "enabled": true
+      },
+      "Keep Bluetooth audio clear in calls": {
+        "enabled": false
+      },
+      "Discord Achievements": {
+        "enabled": true
+      },
+      "Spoiler & spam word filter": {
+        "enabled": true
+      },
+      "Unread & mentions inbox": {
+        "enabled": true
+      },
+      "Quick reply snippets": {
+        "enabled": true
+      },
+      "Invite link inspector": {
+        "enabled": true
+      },
+      "Animation speed & smoothness": {
+        "enabled": true
+      },
+      "Chat & channel exporter": {
+        "enabled": false
+      },
+      "Clean username display": {
+        "enabled": true
+      },
+      "Local friend nicknames": {
+        "enabled": false
+      },
+      "User local timezones": {
+        "enabled": false
+      },
+      "Confirm leaving group DMs": {
+        "enabled": true
+      },
+      "Prevent AFK voice disconnect": {
+        "enabled": true
+      },
+      "Message reminders": {
+        "enabled": false
+      },
+      "Discord timestamp builder": {
+        "enabled": true
+      },
+      "Custom wallpapers": {
+        "enabled": true
+      },
+      "Custom & local add-ons": {
+        "enabled": true
+      },
+      "Built-in link shortener": {
+        "enabled": false
+      },
+      "Quest rewards claim badge": {
+        "enabled": false
+      },
+      "Confirm before sending stickers": {
+        "enabled": false
+      },
+      "Confirm before joining servers": {
+        "enabled": false
+      },
+      "Disable swipe-to-reply": {
+        "enabled": false
+      },
+      "Disable auto-emoji conversion": {
+        "enabled": false
+      },
+      "Built-in image editor": {
+        "enabled": false
+      },
+      "Better message menu": {
+        "enabled": false
+      },
+      "Better media viewer": {
+        "enabled": false
+      },
+      "Better chat composer": {
+        "enabled": false
+      },
+      "Better user profile card": {
+        "enabled": false
+      },
+      "Better voice control bar": {
+        "enabled": false
+      },
+      "Better channel menu": {
+        "enabled": false
+      },
+      "Better server menu": {
+        "enabled": false
+      },
+      "Better settings quick jump": {
+        "enabled": false
+      },
+      "Force mobile notifications": {
+        "enabled": false
+      },
+      "Voice-message speed pill": {
+        "enabled": false
+      },
+      "Voice changer preset (Beta)": {
+        "enabled": false
+      },
+      "Undo Send delay": {
+        "enabled": false
+      },
+      "Strip JPEG EXIF metadata": {
+        "enabled": false
+      },
+      "App biometric lock (Beta)": {
+        "enabled": false
+      },
+      "Dynamic status pill (Beta)": {
+        "enabled": false
+      },
+      "Request Inspector": {
+        "enabled": false
+      },
+      "Storage Manager": {
+        "enabled": false
+      },
+      "Auto-retry failed sends": {
+        "enabled": false
+      },
+      "1-tap edit last message": {
+        "enabled": false
+      },
+      "Channel Summaries (Unlock)": {
+        "enabled": false
+      },
+      "Lossless image upload V2": {
+        "enabled": false
+      },
+      "Soundmoji & soundpacks": {
+        "enabled": false
+      },
+      "Always Super Reactions UX": {
+        "enabled": false
+      },
+      "Media & Voice experiments": {
+        "enabled": false
+      },
+      "Scam & phishing link warnings": {
+        "enabled": false
+      },
+      "Pre-send secret & token guard": {
+        "enabled": false
+      },
+      "Strip hidden zero-width chars": {
+        "enabled": false
+      },
+      "Offline chat micro-tools": {
+        "enabled": false
+      },
+      "Tone indicators helper": {
+        "enabled": false
+      },
+      "Collapse long messages": {
+        "enabled": false
+      },
+      "Better message forwards": {
+        "enabled": false
+      },
+      "Better device sessions": {
+        "enabled": false
+      },
+      "Show pronouns helper": {
+        "enabled": false
+      },
+      "Better poll details": {
+        "enabled": false
+      },
+      "Typing indicator spoofer (Risk)": {
+        "enabled": false
+      },
+      "Always online keeper (Risk)": {
+        "enabled": false
+      },
+      "Rule-based auto-react (Risk)": {
+        "enabled": false
+      },
+      "AI DM draft reply": {
+        "enabled": true
+      },
+      "Keep media playing": {
+        "enabled": true
+      },
+      "Bettercord Phoenix Runtime & Hub (Lab)": {
+        "enabled": false
+      },
+      "Disable analytics": {
+        "enabled": true
+      },
+      "Disable crash reporting": {
+        "enabled": true
+      },
+      "Disable telemetry and touch logging": {
+        "enabled": true
+      },
+      "Disable install attribution": {
+        "enabled": true
+      },
+      "Disable advertising identifiers": {
+        "enabled": true
+      },
+      "Stay on classic Discord": {
+        "enabled": false
+      }
+    }
+  }
+]
