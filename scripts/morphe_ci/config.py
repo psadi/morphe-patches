@@ -8,15 +8,6 @@ import sys
 
 from .common import CONFIG_DIR, DEFAULT_REPO, ROOT, die, load_apps, load_json, log, write_json
 
-PKG_TO_APP = {
-    "com.reddit.frontpage": "reddit",
-    "com.linkedin.android": "linkedin",
-    "com.discord": "discord",
-    "com.google.android.inputmethod.latin": "gboard",
-    "com.twitter.android": "x",
-}
-
-
 def _source_repo_of(bundle: dict) -> str:
     src = (bundle.get("bundleSource") or "").strip()
     if not src or src.lower() == "api":
@@ -45,7 +36,7 @@ def _convert_apps(export_doc, apps: list[dict]):
     for bundle in _bundles_of(export_doc):
         repo = _source_repo_of(bundle).lower()
         for pkg, patches in (bundle.get("selections") or {}).items():
-            app_name = by_pkg.get(pkg.lower()) or PKG_TO_APP.get(pkg)
+            app_name = by_pkg.get(pkg.lower())
             if not app_name:
                 continue
             app = by_app[app_name]

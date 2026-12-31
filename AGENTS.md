@@ -25,9 +25,9 @@ The repository does **not** contain or fork patch logic. It is a harness:
    Release only if both pass.
 7. Publish per-app releases named for ObtainX title/asset filters and prune old releases.
 
-Owner context: apps are **Reddit** (official patches), **LinkedIn**, **Discord**,
-**GboardWu** (renamed package), and **X** (Piko patches). The phone installs updates with
-ObtainX + Shizuku. See `README.md` for the user-facing setup and ObtainX wiring.
+Current app list: **GboardWu** only (renamed package; source `jasonwu1994/Gboard-patches`).
+Discord, Reddit, LinkedIn and X were removed from this repo. The phone installs updates
+with ObtainX + Shizuku. See `README.md` for the user-facing setup and ObtainX wiring.
 
 ## 2. Non-negotiable guardrails
 
@@ -173,7 +173,7 @@ Run `python3 scripts/morphe.py --help` for argparse help. Subcommands:
 
 Array of app objects. Fields:
 
-- `name`: lowercase slug (`reddit`, `linkedin`, `discord`, `gboard`, `x`) — used for
+- `name`: lowercase slug (`gboard`) — used for
   tags, filters, asset prefixes, directories.
 - `display_name`: human label for release notes/logs.
 - `package`: **stock** Android package; used for stock APK/APKM verification,
@@ -307,7 +307,7 @@ Jobs run on separate runners; artifacts bridge them (`retention-days: 1`; they a
 
 ### Release scheme (ObtainX contract)
 
-- Tag: `<app>-v<stock_version>-m<bundle_version>` (e.g. `reddit-v2026.40.0-m2.8.0`).
+- Tag: `<app>-v<stock_version>-m<bundle_version>` (e.g. `gboard-v18.8.3.1022711984-release-arm64-v8a-m5.3.0`).
 - Title: `<app>-v<stock_version> (morphe <bundle_version>)`.
 - Assets: `<app>-v<stock_version>.apk`, `SHA256SUMS`, `build-info.json`.
 - Notes: build details, stock/unsigned/built SHA-256, scan table + allowlisted labels,
@@ -416,8 +416,8 @@ pip-audit -r requirements.txt -r requirements-dev.txt
 - Add/extend pytest tests for every pure logic change (version selection, APK row/slug
   parsing, VT policy, export conversion, Obtainium config, release notes). Prefer testing
   pure functions directly; avoid tests requiring network or Android SDK.
-- If changing signing/patching/download/scan/assert flows, run a real local dry run for at
-  least one app (Reddit is fastest/official) using cached stock APK, test keystore, and
+- If changing signing/patching/download/scan/assert flows, run a real local dry run for
+  GboardWu using cached stock APK, test keystore, and
   mock/fake scan binaries where needed, and verify `enforce-scans` fails closed on failed
   reports.
 - `validate-config` also verifies Manager export round-trip and Obtainium config freshness;

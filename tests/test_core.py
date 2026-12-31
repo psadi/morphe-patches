@@ -105,18 +105,24 @@ def test_vt_policy_max_suspicious_and_malicious():
 
 
 def test_apkmirror_version_slugs_and_release_urls():
-    apps = {a["name"]: a for a in load_json(ROOT / "config/apps.json")}
-    assert _apkm_version_slug(apps["reddit"], "2026.40.0") == "2026-40-0"
-    assert _apkm_version_slug(apps["linkedin"], "4.1.1288") == "4-1-1288"
-    assert _apkm_version_slug(apps["discord"], "359.24") == "359-24-stable"
-    assert _apkm_version_slug(apps["gboard"], "18.8.3.1022711984-release-arm64-v8a") == "18-8-3-1022711984"
-    assert _apkm_version_slug(apps["x"], "12.53.0-prod.01") == "12-53-0-prod-01"
+    gboard = {a["name"]: a for a in load_json(ROOT / "config/apps.json")}["gboard"]
+    def stub(owner, app_path, app_slug, suffix=""):
+        return {"apkmirror": {"owner": owner, "app_path": app_path, "app_slug": app_slug, "version_transform": "full", "version_suffix": suffix}}
+    reddit = stub("redditinc", "reddit", "reddit")
+    linkedin = stub("linkedin", "linkedin-linkedin", "linkedin-community-network")
+    discord = stub("discord", "discord-chat-for-gamers", "discord-talk-play-hang-out", "-stable")
+    x = stub("x-corp", "x", "x")
+    assert _apkm_version_slug(reddit, "2026.40.0") == "2026-40-0"
+    assert _apkm_version_slug(linkedin, "4.1.1288") == "4-1-1288"
+    assert _apkm_version_slug(discord, "359.24") == "359-24-stable"
+    assert _apkm_version_slug(gboard, "18.8.3.1022711984-release-arm64-v8a") == "18-8-3-1022711984"
+    assert _apkm_version_slug(x, "12.53.0-prod.01") == "12-53-0-prod-01"
     assert (
-        _apkm_release_url(apps["gboard"], "18.8.3.1022711984-release-arm64-v8a")
+        _apkm_release_url(gboard, "18.8.3.1022711984-release-arm64-v8a")
         == "https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/"
     )
     assert (
-        _apkm_release_url(apps["discord"], "359.24")
+        _apkm_release_url(discord, "359.24")
         == "https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/discord-talk-play-hang-out-359-24-stable-release/"
     )
 
@@ -176,7 +182,7 @@ def test_apkmirror_selects_arm64_bundle_with_newest_min_android():
 
 
 def test_apkmirror_prefers_exact_arch_over_plus_arch():
-    apps = {a["name"]: a for a in load_json(ROOT / "config/apps.json")}
+    x = {"apkmirror": {"arch": "arm64-v8a"}}
     href_plus = "/apk/x-corp/x/x/x-plus-android-apk-download/"
     href_exact = "/apk/x-corp/x/x/x-exact-android-apk-download/"
     html = "\n".join(
@@ -192,12 +198,16 @@ def test_apkmirror_prefers_exact_arch_over_plus_arch():
             ),
         ]
     )
-    row = _select_apkm_row(html, apps["x"], "apkm", "12.53.0-prod.01")
+    row = _select_apkm_row(html, x, "apkm", "12.53.0-prod.01")
     assert row["href"] == href_exact
 
 
 def test_manager_export_conversion_updates_selected_patches_only():
-    apps = load_json(ROOT / "config/apps.json")
+    apps = [
+        {"name": "reddit", "package": "com.reddit.frontpage", "source_repo": "MorpheApp/morphe-patches", "selected_patches": ["old"]},
+        {"name": "x", "package": "com.twitter.android", "source_repo": "crimera/piko", "selected_patches": ["old"]},
+        {"name": "linkedin", "package": "com.linkedin.android", "source_repo": "amfakh/fakh-patches", "selected_patches": ["Keep"]},
+    ]
     original = json.loads(json.dumps(apps))
     export = {
         "selections": {

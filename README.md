@@ -30,16 +30,11 @@ It does **not** fork or reimplement any patch logic. Every build:
 
 | App | Patched package | Patch source | Input format |
 |---|---|---|---|
-| Reddit | `com.reddit.frontpage` | official `MorpheApp/morphe-patches` | APKM |
-| LinkedIn | `com.linkedin.android` | `amfakh/fakh-patches` | APK |
-| Discord | `com.discord` | `Kevz-ozz/Bettercord-Patches` | APKM |
 | GboardWu | `dev.jason.com.google.android.inputmethod.latin` | `jasonwu1994/Gboard-patches` + `Package Rename` | APKM (arm64-v8a, Android 12L+) |
-| X | `com.twitter.android` | `crimera/piko` | APKM |
 
-Selections per app are the exact patch sets from `config/manager-export.json` (exported
-from the phone's Morphe Manager). Only the official bundle covers Reddit; the other four
-are the same third-party sources already used on the phone. The stable channel is used
-for every source; prereleases/experimental versions are disabled.
+Selections are the exact Gboard patch set from `config/manager-export.json` (exported
+from the phone's Morphe Manager). The stable channel is used; prereleases/experimental
+versions are disabled. (Discord, Reddit, LinkedIn and X were removed from this repo.)
 
 ## Repository layout
 
@@ -139,9 +134,8 @@ The fingerprint is a public certificate digest, so a repository **variable** is 
 
 ### 3. First run
 
-Actions → **Build patched APKs** → **Run workflow** → set `apps` to `reddit` (or leave
-blank for all five), `force` off. Start with Reddit: it is the official bundle and a small
-92 MB build.
+Actions → **Build patched APKs** → **Run workflow** → set `apps` to `gboard` (or leave
+blank for the configured app), `force` off.
 
 The `preflight` job skips builds and warns until both secrets and the
 `KEYSTORE_CERT_SHA256` repository variable are configured (so the repo never silently
@@ -161,13 +155,12 @@ publishes unsigned or unscanned APKs). Once setup is complete, a normal run:
 
 1. Copy `obtainium-config.json` to the phone and import it into ObtainX
    (Add Apps → Import / backup import, depending on the ObtainX version).
-2. The config adds five entries pointing at `https://github.com/psadi/morphe-patches`,
-   each filtering releases by title `^<app>-v` and matching `<app>-v*.apk`.
+2. The config adds the GboardWu entry pointing at `https://github.com/psadi/morphe-patches`,
+   filtering releases by title `^gboard-v` and matching `gboard-v*.apk`.
 3. In ObtainX set the install method to **Shizuku** (or InstallerX Revived if you prefer);
    grant the needed permissions. Enable background update checks.
-4. For GboardWu, after installing enable **GboardWu** in Android keyboard settings.
-5. For GboardWu specifically, ObtainX tracks the renamed package
-   `dev.jason.com.google.android.inputmethod.latin`.
+4. After installing, enable **GboardWu** in Android keyboard settings; ObtainX tracks the
+   renamed package `dev.jason.com.google.android.inputmethod.latin`.
 
 Updates after that are fully unattended as long as Shizuku is running. Note: wireless
 debugging Shizuku must be restarted after a phone reboot; root-started Shizuku survives
@@ -183,7 +176,7 @@ reboots. ObtainX still auto-downloads and prompts if Shizuku is unavailable.
   (a cheap no-op for most cron runs).
 - `workflow_dispatch` with `force=true` rebuilds anyway: the release tag is deleted and
   recreated, giving it a fresh release date so ObtainX registers an update.
-- `workflow_dispatch` `apps` accepts a comma-separated subset (e.g. `reddit,x`).
+- `workflow_dispatch` `apps` accepts a comma-separated subset (e.g. `gboard`).
 - GitHub disables scheduled workflows after 60 days without repository activity; the
   weekly `keepalive.yml` empty commit resets that timer.
 
@@ -205,7 +198,7 @@ not matching `clamav_allow`):
   scan (ClamAV DB update errors likewise fail).
 
 VirusTotal public API notes: 500 requests/day, 4 requests/minute. Files <32 MB use
-`POST /files`; larger files (Discord, X, Reddit APKMs) use `GET /files/upload_url` then
+`POST /files`; larger files use `GET /files/upload_url` then
 upload to that one-time URL (up to 650 MB). New-file uploads and analysis polling do not
 consume the daily quota. Files uploaded to VirusTotal are shared with security vendors and
 searchable by hash — acceptable here because the APK is published publicly anyway.
@@ -251,22 +244,22 @@ Signing/scanning secrets are only needed in CI, but every pipeline utility works
 
 ```bash
 # Resolve latest bundle + target version (writes work/resolved.json + prints outputs)
-python3 scripts/morphe.py resolve --app reddit --force false
+python3 scripts/morphe.py resolve --app gboard --force false
 
-# Download/verify stock (or copy a verified APK to work/stock/reddit-<version>.apkm)
-python3 scripts/morphe.py download --app reddit --version <target_version>
+# Download/verify stock (or copy a verified APK/APKM to work/stock/gboard-<version>.apkm)
+python3 scripts/morphe.py download --app gboard --version <target_version>
 
 # Generate deterministic options + patch
-python3 scripts/morphe.py build-options --app reddit \
-  --bundle "work/bundles/reddit/patches-2.8.0.mpp" --out work/options.json
+python3 scripts/morphe.py build-options --app gboard \
+  --bundle "work/bundles/gboard/patches-*.mpp" --out work/options.json
 python3 scripts/morphe.py patch \
-  --bundle "work/bundles/reddit/patches-2.8.0.mpp" --options work/options.json \
-  --stock "work/stock/reddit-<target_version>.apkm" \
-  --out work/out/reddit-unsigned.apk --result work/out/result.json --tmp work/tmp
+  --bundle "work/bundles/gboard/patches-*.mpp" --options work/options.json \
+  --stock "work/stock/gboard-<target_version>.apkm" \
+  --out work/out/gboard-unsigned.apk --result work/out/result.json --tmp work/tmp
 python3 scripts/morphe.py assert \
-  --app reddit --apk work/out/reddit-unsigned.apk --result work/out/result.json \
+  --app gboard --apk work/out/gboard-unsigned.apk --result work/out/result.json \
   --version <target_version> --bundle-version <bundle_version> --bundle-tag <bundle_tag> \
-  --source-repo MorpheApp/morphe-patches --stock "work/stock/reddit-<target_version>.apkm" \
+  --source-repo jasonwu1994/Gboard-patches --stock "work/stock/gboard-<target_version>.apkm" \
   --staging-dir work/artifact-unsigned
 ```
 
@@ -310,7 +303,7 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
   currently installed. Confirm the `KEYSTORE_CERT_SHA256` repository variable matches the
   exported Manager keystore, and that the ObtainX entry uses the right package (GboardWu
   is `dev.jason.com.google.android.inputmethod.latin`).
-- **APKMirror downloads:** curl_cffi handles most pages. Discord's page triggers Cloudflare;
+- **APKMirror downloads:** curl_cffi handles most pages. If APKMirror blocks a page,
   `morphe.py download` automatically falls back to direct APKPure download by exact
   `versionCode` (`https://d.apkpure.net/b/XAPK/<package>?versionCode=...`) and still applies
   the same vendor-signature verification. No browser automation is involved. If both
@@ -320,9 +313,6 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
   rename and signing are asserted after building. Options default from the patch bundle
   keep the package `dev.jason.com.google.android.inputmethod.latin` and app name
   `GboardWu`.
-- **Discord/X/Runtime bundle caveat:** Discord's in-app OTA JS bundle updates can silently
-  revert patched features until the next CI rebuild; this is inherent to Discord patching
-  (same as the on-device Manager setup).
 - **Scan false positives:** patched+re-signed APKs routinely trip `Riskware.Repack` /
   `PUA` / Google "Detected" engines. The allowlist is deliberate; inspect the scan report
   artifact if a build fails and adjust `config/scan-policy.json` only for trusted labels.
@@ -334,7 +324,7 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
   patches.
 - **APKMirror version naming:** target versions come from the bundle's `list-versions`;
   Stock URLs/row selection are per-app in `config/apps.json` (`version_transform` handles
-  Gboard's numeric prefix and Discord's `-stable` suffix).
+  Gboard's numeric prefix).
 - **Keepalive:** if Actions schedules stop after ~60 days of no commits, run the
   `Weekly keepalive` workflow manually once; it will resume weekly after that.
 

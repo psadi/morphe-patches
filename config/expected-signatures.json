@@ -1,18 +1,6 @@
 {
-  "com.reddit.frontpage": [
-    "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
-  ],
-  "com.linkedin.android": [
-    "3b6a403ca91d56ab854517720203176640816d3f923f92cca16138f5cc3d0727"
-  ],
-  "com.discord": [
-    "3c39d23cf9367849a5c699395647fe0e5bfea5a1f1f40d8c717ddc70f8bfa113"
-  ],
   "com.google.android.inputmethod.latin": [
     "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
     "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
-  ],
-  "com.twitter.android": [
-    "0fd9a0cfb07b65950997b4eaebdc53931392391aa406538a3b04073bc2ce2fe9"
   ]
 }
