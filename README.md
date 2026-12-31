@@ -43,9 +43,6 @@ versions are disabled. (Discord, Reddit, LinkedIn and X were removed from this r
   build.yml            cron 2x/day + workflow_dispatch + config/patch pushes; preflight check
   app-build.yml        reusable per-app pipeline: patch -> sign -> scan -> release
   keepalive.yml        weekly empty commit so GitHub does not disable scheduled workflows
-  ci.yml               Python tests + config validation (no secrets)
-  codeql.yml           CodeQL Python SAST (security-extended queries)
-  security.yml         pip-audit, actionlint, zizmor, gitleaks
 config/
   apps.json            app matrix + selected_patches (from Manager export)
   manager-export.json  latest Morphe Manager settings export (no token)
@@ -70,23 +67,18 @@ repo — `workflow_dispatch` + the reusable `app-build.yml` already call the uti
 composite action would only add another indirection layer without removing the per-job
 secret isolation. See `AGENTS.md` for the full module map, runbooks and guardrails.
 
-## Tests and free security scanning
+## Local checks and release scanning
 
-CI runs on every push/PR:
+Only the build pipeline and keepalive run in GitHub Actions (optional CI/security/Dependabot
+workflows were removed to reduce Actions noise). Run local checks before pushing:
 
 - **Unit tests:** `python3 -m pytest -q tests/` (version selection, VirusTotal policy,
   APKMirror row/slug parsing, Manager export conversion, Obtainium config, release notes).
 - **Config validation:** `python3 scripts/morphe.py validate-config` (JSON schemas,
   expected signatures, converter round-trip, generated Obtainium config freshness).
-- **CodeQL (SAST):** `.github/workflows/codeql.yml`, Python `security-extended` queries,
-  uploaded to GitHub code scanning (free for public repos).
-- **Dependency audit:** `pip-audit -r requirements.txt -r requirements-dev.txt`.
-- **Workflow lint/security:** `actionlint` + `zizmor` on `.github/workflows/`.
-- **Secret scanning:** GitHub secret scanning + push protection (enabled on this repo) plus
-  a gitleaks job (`gitleaks dir`, checksum-verified binary, no secrets uploaded).
-- **Dependabot:** weekly updates for `github-actions` and `pip`, with security updates
-  enabled.
-- **Built APK scanning (release gate):** ClamAV + VirusTotal policy gate described below.
+- **Built APK scanning (release gate):** ClamAV + VirusTotal policy gate runs in the build
+  pipeline before any release (see below). GitHub secret scanning + push protection remain
+  enabled at the repository level.
 
 ## Setup (one-time, ~10 minutes)
 
@@ -273,7 +265,7 @@ secrets). To exercise them locally, export a throwaway keystore to `KEYSTORE_BAS
 - **No secrets in the patch job.** The standalone `sign` job alone receives
   `KEYSTORE_*`; the standalone `scan` job alone receives `VT_API_KEY`. The patch job only
   has `contents: read`.
-- **No `pull_request_target`.** `ci.yml` runs on `pull_request` without secrets.
+- **No `pull_request_target`.** No PR-triggered workflows are configured.
 - **Pinned inputs:** Actions pinned by commit SHA; Morphe CLI jar and Android build-tools
   zip pinned by SHA-256 (`config/tools.json`); bundle source repos fixed in
   `config/apps.json`; stock APK/APKM vendor certs pinned in

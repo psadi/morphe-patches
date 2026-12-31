@@ -35,7 +35,7 @@ These are security/integrity invariants. Do not weaken them without explicit own
 
 - **Never commit or log secrets.** No keystore (`*.p12`, `*.keystore`, `*.jks`), no
   base64 keystore, no passwords, no VirusTotal API key. `.gitignore` excludes common
-  forms; leak detection runs in CI (GitHub secret scanning + gitleaks).
+  forms; GitHub secret scanning + push protection are enabled on the repo.
 - **Patch job must receive no secrets.** `app-build.yml`'s `patch` job must stay limited
   to `contents: read` and must never reference `secrets.*` or `vars.KEYSTORE_CERT_SHA256`.
 - **Signing isolation.** Only the `sign` job decodes `KEYSTORE_BASE64`. It must verify the
@@ -58,13 +58,11 @@ These are security/integrity invariants. Do not weaken them without explicit own
   `build.assert_cmd` must confirm: `result.success == true`, `failedPatches` empty,
   applied set equals selected set, package/version match, and APK zip sanity.
 - **Actions must be pinned by full commit SHA.** Use `owner/action@<40-hex> # vX`
-  comments. No floating tags (`@v4`, `@main`). Dependabot updates pinned SHAs.
-- **No `pull_request_target`.** PR workflows run without secrets (`ci.yml`,
-  `security.yml`, `codeql.yml`).
+  comments. No floating tags (`@v4`, `@main`). Dependabot is intentionally disabled.
+- **No `pull_request_target`.** No PR-triggered workflows are configured.
 - **Do not embed `${{ ... }}` expressions inside `run:` scripts.** Pass values through
-  `env:` and quote them in shell/Python to avoid template injection (zizmor enforces
-  this; `build.yml` has one documented `zizmor: ignore[self-repository]` because
-  actionlint does not yet accept the `$/` syntax).
+  `env:` and quote them in shell/Python to avoid template injection (`build.yml` carries
+  one `zizmor: ignore[self-repository]` comment because actionlint did not accept `$/`).
 - **Checkout uses `persist-credentials: false`** everywhere except no exceptions — the
   keepalive workflow uses `gh auth setup-git` with `GH_TOKEN` instead.
 - **Third-party patch sources are trusted as-is by the owner.** Do not add new patch
@@ -85,9 +83,6 @@ These are security/integrity invariants. Do not weaken them without explicit own
   build.yml            caller workflow: plan matrix + preflight setup check + per-app matrix
   app-build.yml        reusable per-app workflow: patch -> sign -> scan -> release
   keepalive.yml        weekly empty commit; GitHub disables cron after 60 idle days
-  ci.yml               unit tests (pytest) + config validation on push/PR (no secrets)
-  codeql.yml           CodeQL Python SAST (security-extended), SARIF upload to code scanning
-  security.yml         pip-audit, actionlint, zizmor, gitleaks (checksum-verified)
 config/
   apps.json            per-app matrix, source repos, APKMirror metadata, selected_patches
   manager-export.json  latest Morphe Manager export (seed for selected_patches; no token)
@@ -162,7 +157,7 @@ Run `python3 scripts/morphe.py --help` for argparse help. Subcommands:
 | `release --app NAME --signed-dir DIR --scan-dir DIR [--force true|false]` | Env: `GH_TOKEN` (`github.token`), `GITHUB_REPOSITORY`, `GITHUB_SHA`. Verify scan reports; create release + notes + `SHA256SUMS` + `build-info.json`; force deletes old tag first; prune to `keeps_releases`. |
 | `convert-export [--export PATH] [--apps PATH] [--out PATH]` | Update `selected_patches` in apps config from a Manager export; only rewrites selections. |
 | `gen-obtainium [--apps PATH] [--repo OWNER/NAME] [--out PATH]` | Regenerate `obtainium-config.json`. |
-| `validate-config` | Validate JSON/config invariants, expected signatures, tools pins, Manager export round-trip, Obtainium config freshness. Used by CI. |
+| `validate-config` | Validate JSON/config invariants, expected signatures, tools pins, Manager export round-trip, Obtainium config freshness. Run locally before pushing. |
 | `refresh-snapshots` | Download latest bundles for every app and regenerate committed `patches/<app>.json` snapshots. Needs `gh` + Java 21. |
 
 `--force` accepts explicit `true`/`false` (workflow inputs are booleans rendered as such).
@@ -322,17 +317,13 @@ Jobs run on separate runners; artifacts bridge them (`retention-days: 1`; they a
 
 ### Other workflows
 
-- `ci.yml`: on push main/PR; checkout, Python 3.12, pip install requirements + dev,
-  `py_compile`, `pytest -q tests/`, `validate-config`.
-- `codeql.yml`: Python CodeQL (`init` + `analyze` with `security-extended`), permissions
-  job-level `security-events: write`, `actions: read`, `contents: read`; triggers push/PR
-  main + weekly + dispatch.
-- `security.yml`: `pip-audit`, `actionlint`, `zizmor --format plain .github/workflows`
-  and gitleaks (downloads v8.30.1 tar.gz + checksums, verifies checksum, `gitleaks dir
-  --no-banner --redact --exit-code 1 .`). All checkouts persist-credentials false.
 - `keepalive.yml`: weekly empty commit; uses `gh auth setup-git` with `GH_TOKEN` to push
   so it works with `persist-credentials: false`; GITHUB_TOKEN pushes don't trigger other
   workflows.
+- Optional CI (pytest/validate-config), CodeQL, security-audit and Dependabot workflows
+  were intentionally removed to keep GitHub Actions minimal (owner request). Tests and
+  validation are run locally before pushing; built APKs are still gated by ClamAV +
+  VirusTotal inside the build pipeline.
 
 ## 7. Common tasks / runbooks
 
@@ -380,7 +371,7 @@ with `releaseDateAsVersion` sees an update. `force=false` skips if tag exists.
   compute sha256 (`sha256sum`), update. Ensure upstream release includes `-all.jar`.
 - Android build-tools: update `android_build_tools` (version, url, sha256) from
   `https://dl.google.com/android/repository/`; verify checksum.
-- GitHub Actions: prefer merging Dependabot PRs; keep full SHA + version comment. Never
+- GitHub Actions: Dependabot is disabled; update pinned SHAs and version comments manually. Never
   use floating tags.
 
 ### Update generated snapshots
@@ -408,9 +399,6 @@ Before committing/pushing, run what applies:
 python3 -m py_compile scripts/morphe.py scripts/morphe_ci/*.py
 python3 -m pytest -q tests/
 python3 scripts/morphe.py validate-config
-actionlint .github/workflows/*.yml
-zizmor --format plain .github/workflows          # must report no findings (one ignored self-ref)
-pip-audit -r requirements.txt -r requirements-dev.txt
 ```
 
 - Add/extend pytest tests for every pure logic change (version selection, APK row/slug
@@ -422,9 +410,8 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   reports.
 - `validate-config` also verifies Manager export round-trip and Obtainium config freshness;
   run `gen-obtainium`/`convert-export` if it complains.
-- Workflows: run `actionlint` and `zizmor`; fix template-injection/permission warnings
-  rather than ignoring them (only the allowed `self-repository` ignore comment is
-  accepted until actionlint supports `$/`).
+- Workflows: keep YAML trailing minimal and safe; pass expressions via `env:` in `run:`
+  blocks, pin actions by SHA, and avoid `pull_request_target`.
 - Never test against the repo's real secrets; GitHub Actions secrets/vars are only
   configured by the owner.
 
@@ -489,5 +476,5 @@ pip-audit -r requirements.txt -r requirements-dev.txt
   `work/`, `.cache/`, `.tools/`, `__pycache__/`, `.pytest_cache/`, virtualenvs, or keystore
   files. `.gitignore` covers these; check `git status` before committing.
 - If a new tool/dependency is introduced: update requirements (runtime vs dev), pin
-  versions/checksums where applicable, add to CI/security scans, and document in README +
+  versions/checksums where applicable, update local checks, and document in README +
   AGENTS.md.
